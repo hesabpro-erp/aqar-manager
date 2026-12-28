@@ -1,0 +1,397 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { one, all, run, isSeeded, getSetting, setSetting } from './src/db.js';
+import { seed } from './src/seed.js';
+import { verifyPassword, signSession, readSession } from './src/auth.js';
+import * as q from './src/queries.js';
+import { landingPage } from './src/views/landing.js';
+import { loginPage } from './src/views/login.js';
+import * as admin from './src/views/admin.js';
+import { agentAppPage, clientAppPage } from './src/views/mobile.js';
+import { todayIso, isoDate } from './src/format.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const PORT = Number(process.env.PORT || 3000);
+
+if (!isSeeded()) {
+  seed();
+  console.log('seeded demo database');
+}
+
+const MIME = {
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.ico': 'image/x-icon',
+};
+
+function parseCookies(header = '') {
+  const out = {};
+  for (const part of header.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx > -1) out[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim());
+  }
+  return out;
+}
+
+function currentUser(req) {
+  const session = readSession(parseCookies(req.headers.cookie || '').aq_session);
+  if (!session) return null;
+  return one('SELECT * FROM users WHERE id = ?', session.uid) || null;
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let raw = '';
+    req.on('data', (c) => {
+      raw += c;
+      if (raw.length > 1e6) req.destroy();
+    });
+    req.on('end', () => resolve(new URLSearchParams(raw)));
+    req.on('error', reject);
+  });
+}
+
+const redirect = (res, location, headers = {}) => {
+  res.writeHead(302, { Location: location, ...headers });
+  res.end();
+};
+
+const sendHtml = (res, html, status = 200) => {
+  res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8' });
+  res.end(html);
+};
+
+function serveStatic(req, res, pathname) {
+  const file = path.join(PUBLIC_DIR, pathname.replace(/^\/+/, ''));
+  if (!file.startsWith(PUBLIC_DIR) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return false;
+  const body = fs.readFileSync(file);
+  res.writeHead(200, {
+    'Content-Type': MIME[path.extname(file)] || 'application/octet-stream',
+    'Cache-Control': path.extname(file) === '.woff2' ? 'public, max-age=31536000, immutable' : 'public, max-age=60',
+    'Content-Length': body.length,
+  });
+  res.end(body);
+  return true;
+}
+
+function homeFor(user) {
+  if (!user) return '/login';
+  if (user.role === 'agent') return '/m/agent';
+  if (user.role === 'client') return '/m/client';
+  return '/app';
+}
+
+function setSession(user) {
+  const token = signSession({ uid: user.id, exp: Date.now() + 1000 * 60 * 60 * 24 * 7 });
+  return `aq_session=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 7}`;
+}
+
+function settings() {
+  return {
+    brand_name: getSetting('brand_name', 'Aqar Manager'),
+    support_phone: getSetting('support_phone', '0100 774 2211'),
+    collection_target: getSetting('collection_target', '95'),
+  };
+}
+
+function landingPayload() {
+  return {
+    kpis: q.kpis(),
+    series: q.dailySeries(14),
+    featured: q.featuredListings(4),
+    rentals: q.listings({ purpose: 'إيجار', limit: 4 }),
+    sales: q.listings({ purpose: 'بيع', limit: 4 }),
+  };
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  const pathname = decodeURIComponent(url.pathname);
+  const msg = url.searchParams.get('msg') || '';
+  const err = url.searchParams.get('err') || '';
+
+  if (pathname === '/api/health') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ ok: true, units: one('SELECT count(*) AS n FROM properties').n }));
+    return;
+  }
+
+  if (serveStatic(req, res, pathname)) return;
+
+  const user = currentUser(req);
+
+  try {
+    if (pathname === '/' && req.method === 'GET') {
+      sendHtml(res, landingPage(landingPayload()));
+      return;
+    }
+
+    if (pathname === '/login' && req.method === 'GET') {
+      if (user) return redirect(res, homeFor(user));
+      sendHtml(res, loginPage({ kpis: q.kpis(), next: url.searchParams.get('next') || '' }));
+      return;
+    }
+
+    if (pathname === '/login' && req.method === 'POST') {
+      const body = await readBody(req);
+      const email = String(body.get('email') || '').trim().toLowerCase();
+      const found = one('SELECT * FROM users WHERE lower(email) = ?', email);
+      if (!found || !verifyPassword(String(body.get('password') || ''), found.password_hash)) {
+        sendHtml(res, loginPage({ error: 'البريد الإلكتروني أو كلمة المرور غير صحيحة', kpis: q.kpis() }), 401);
+        return;
+      }
+      redirect(res, body.get('next') || homeFor(found), { 'Set-Cookie': setSession(found) });
+      return;
+    }
+
+    if (pathname.startsWith('/login/demo/') && req.method === 'GET') {
+      const target = one('SELECT * FROM users WHERE role = ?', pathname.split('/').pop());
+      if (!target) return redirect(res, '/login');
+      redirect(res, homeFor(target), { 'Set-Cookie': setSession(target) });
+      return;
+    }
+
+    if (pathname === '/logout') {
+      redirect(res, '/', { 'Set-Cookie': 'aq_session=; Path=/; HttpOnly; Max-Age=0' });
+      return;
+    }
+
+    // ------------------------------------------------ dashboard (admin)
+    if (pathname.startsWith('/app')) {
+      if (!user) return redirect(res, `/login?next=${encodeURIComponent(pathname)}`);
+      if (user.role !== 'admin') return redirect(res, homeFor(user));
+
+      if (pathname === '/app') {
+        sendHtml(
+          res,
+          admin.dashboardPage({
+            user,
+            kpis: q.kpis(),
+            series: q.dailySeries(14),
+            featured: q.featuredListings(4),
+            upcoming: q.upcomingAppointments(6),
+            flash: msg,
+          })
+        );
+        return;
+      }
+
+      if (pathname === '/app/listings') {
+        const filters = {
+          q: url.searchParams.get('q') || '',
+          kind: url.searchParams.get('kind') || '',
+          purpose: url.searchParams.get('purpose') || '',
+          city: url.searchParams.get('city') || '',
+          status: url.searchParams.get('status') || '',
+        };
+        sendHtml(
+          res,
+          admin.listingsPage({
+            user,
+            rows: q.listings(filters),
+            stats: q.listingStats(),
+            opts: q.filterOptions(),
+            filters,
+            flash: msg,
+          })
+        );
+        return;
+      }
+
+      if (pathname === '/app/search') {
+        const filters = {
+          q: url.searchParams.get('q') || '',
+          kind: url.searchParams.get('kind') || '',
+          city: url.searchParams.get('city') || '',
+        };
+        sendHtml(
+          res,
+          admin.searchPage({ user, rows: q.listings({ ...filters, limit: 40 }), stats: q.listingStats(), opts: q.filterOptions(), filters, flash: msg })
+        );
+        return;
+      }
+
+      if (pathname === '/app/leads') {
+        const stage = url.searchParams.get('stage') || '';
+        sendHtml(res, admin.leadsPage({ user, rows: q.leads({ stage }), stats: q.leadStats(), stage, flash: msg }));
+        return;
+      }
+
+      if (pathname === '/app/appointments') {
+        const day = url.searchParams.get('day') || todayIso();
+        sendHtml(res, admin.appointmentsPage({ user, days: q.weekDays(), rows: q.appointments(day), day, flash: msg }));
+        return;
+      }
+
+      if (pathname === '/app/owners') {
+        const rows = q.owners();
+        const units = rows.reduce((s, o) => s + o.units, 0);
+        const monthly = rows.reduce((s, o) => s + o.monthly, 0);
+        sendHtml(res, admin.ownersPage({ user, rows, kpis: { units, monthly }, flash: msg }));
+        return;
+      }
+
+      if (pathname === '/app/tenants') {
+        const rows = q.tenants();
+        const stats = {
+          total: one('SELECT count(*) AS n FROM tenants').n,
+          active: one("SELECT count(*) AS n FROM tenants WHERE status = 'نشط'").n,
+          withContract: one("SELECT count(DISTINCT tenant_id) AS n FROM contracts WHERE status = 'ساري'").n,
+          monthly: one("SELECT coalesce(sum(rent),0) AS v FROM contracts WHERE status = 'ساري'").v,
+        };
+        sendHtml(res, admin.tenantsPage({ user, rows, stats, flash: msg }));
+        return;
+      }
+
+      if (pathname === '/app/contracts') {
+        const status = url.searchParams.get('status') || '';
+        sendHtml(res, admin.contractsPage({ user, rows: q.contracts({ status }), stats: q.contractStats(), status, flash: msg }));
+        return;
+      }
+
+      if (pathname === '/app/commission') {
+        sendHtml(res, admin.commissionPage({ user, rows: q.commissions(), byAgent: q.commissionStats(), flash: msg }));
+        return;
+      }
+
+      if (pathname === '/app/maintenance') {
+        const status = url.searchParams.get('status') || '';
+        sendHtml(res, admin.maintenancePage({ user, rows: q.maintenance({ status }), stats: q.maintenanceStats(), status, flash: msg }));
+        return;
+      }
+
+      if (pathname === '/app/reports') {
+        const kpis = q.kpis();
+        sendHtml(
+          res,
+          admin.reportsPage({ user, data: q.reportData(), kpis: { ...kpis, rented: one("SELECT count(*) AS n FROM properties WHERE status = 'مؤجرة'").n }, flash: msg })
+        );
+        return;
+      }
+
+      if (pathname === '/app/admin' && req.method === 'GET') {
+        sendHtml(res, admin.adminPage({ user, settings: settings(), users: all('SELECT * FROM users ORDER BY id'), flash: msg }));
+        return;
+      }
+
+      if (pathname === '/app/admin' && req.method === 'POST') {
+        const body = await readBody(req);
+        setSetting('brand_name', String(body.get('brand_name') || 'Aqar Manager'));
+        setSetting('support_phone', String(body.get('support_phone') || ''));
+        setSetting('collection_target', String(body.get('collection_target') || '95'));
+        redirect(res, '/app/admin?msg=' + encodeURIComponent('تم حفظ الإعدادات'));
+        return;
+      }
+
+      return sendHtml(res, '<p>الصفحة غير موجودة</p>', 404);
+    }
+
+    // ------------------------------------------------ agent app
+    if (pathname.startsWith('/m/agent')) {
+      if (!user) return redirect(res, '/login?next=/m/agent');
+      if (user.role !== 'agent') return redirect(res, homeFor(user));
+      const portal = q.agentPortal(user.agent_id);
+
+      if (pathname === '/m/agent/visit' && req.method === 'POST') {
+        const body = await readBody(req);
+        const id = Number(body.get('appointment_id') || 0);
+        const ap = one('SELECT * FROM appointments WHERE id = ?', id);
+        if (ap) {
+          run("UPDATE appointments SET status = 'تم', note = ? WHERE id = ?", String(body.get('note') || ''), id);
+          const lead = ap.lead_id ? one('SELECT * FROM leads WHERE id = ?', ap.lead_id) : null;
+          if (lead && lead.stage !== 'عقد') run("UPDATE leads SET stage = 'معاينة' WHERE id = ?", lead.id);
+          redirect(res, '/m/agent?msg=' + encodeURIComponent('اتسجلت المعاينة'));
+          return;
+        }
+        redirect(res, '/m/agent?err=' + encodeURIComponent('الموعد غير موجود'));
+        return;
+      }
+
+      sendHtml(res, agentAppPage({ user, portal, act: url.searchParams.get('act') || '', flash: msg, error: err }));
+      return;
+    }
+
+    // ------------------------------------------------ client app
+    if (pathname.startsWith('/m/client')) {
+      if (!user) return redirect(res, '/login?next=/m/client');
+      if (user.role !== 'client') return redirect(res, homeFor(user));
+      const portal = q.clientPortal(user.client_id);
+
+      if (pathname === '/m/client/pay' && req.method === 'POST') {
+        const body = await readBody(req);
+        const id = Number(body.get('invoice_id') || 0);
+        const inv = one('SELECT * FROM invoices WHERE id = ?', id);
+        if (inv) {
+          run("UPDATE invoices SET status = 'مدفوع', paid_day = ?, method = 'محفظة إلكترونية' WHERE id = ?", todayIso(), id);
+          redirect(res, '/m/client?msg=' + encodeURIComponent('تم دفع الفاتورة'));
+          return;
+        }
+        redirect(res, '/m/client?err=' + encodeURIComponent('الفاتورة غير موجودة'));
+        return;
+      }
+
+      if (pathname === '/m/client/request' && req.method === 'POST') {
+        const body = await readBody(req);
+        const c = portal.contract;
+        const n = one('SELECT coalesce(max(id),0) AS m FROM maintenance').m;
+        run(
+          'INSERT INTO maintenance (ref, property_id, tenant_id, kind, description, priority, status, cost, assignee, opened_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)',
+          `MT-${4400 + n + 1}`,
+          c ? c.property_id : 1,
+          user.client_id,
+          String(body.get('kind') || 'سباكة'),
+          String(body.get('description') || ''),
+          'مهم',
+          'مفتوح',
+          'فريق الصيانة الداخلي',
+          todayIso()
+        );
+        redirect(res, '/m/client?msg=' + encodeURIComponent('تم إرسال طلب الصيانة'));
+        return;
+      }
+
+      if (pathname === '/m/client/book' && req.method === 'POST') {
+        const body = await readBody(req);
+        const pid = Number(body.get('property_id') || 0);
+        const prop = one('SELECT * FROM properties WHERE id = ?', pid);
+        if (prop) {
+          const n = one('SELECT coalesce(max(id),0) AS m FROM appointments').m;
+          const lead = one('SELECT id FROM leads ORDER BY id DESC LIMIT 1');
+          run(
+            'INSERT INTO appointments (ref, lead_id, property_id, agent_id, day, time, kind, status, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            `AP-${3600 + n + 1}`,
+            lead ? lead.id : null,
+            pid,
+            prop.agent_id,
+            String(body.get('day') || todayIso()),
+            String(body.get('time') || '17:00'),
+            'معاينة',
+            'مجدول',
+            'طلب من تطبيق العميل'
+          );
+          redirect(res, '/m/client?msg=' + encodeURIComponent('تم طلب المعاينة'));
+          return;
+        }
+        redirect(res, '/m/client?err=' + encodeURIComponent('الوحدة غير متاحة'));
+        return;
+      }
+
+      sendHtml(res, clientAppPage({ user, portal, act: url.searchParams.get('act') || '', flash: msg, error: err }));
+      return;
+    }
+
+    sendHtml(res, '<p>الصفحة غير موجودة</p>', 404);
+  } catch (e) {
+    console.error(e);
+    sendHtml(res, '<p>حدث خطأ غير متوقع</p>', 500);
+  }
+});
+
+server.listen(PORT, () => console.log(`Aqar Manager on http://localhost:${PORT}`));
