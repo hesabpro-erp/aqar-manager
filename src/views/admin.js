@@ -92,8 +92,11 @@ export function dashboardPage({ user, kpis, series, featured, upcoming, flash })
   return adminShell({ user, title: 'لوحة التحكم', active: '/app', content, flash });
 }
 
-export function listingsPage({ user, rows, stats, opts, filters, flash }) {
+export function listingsPage({ user, rows, stats, opts, filters, flash, error = '' }) {
   const content = `
+  <div class="page-actions">
+    <a class="btn btn-sm" href="/app/listings/new">${icon('plus', 16)} إضافة وحدة</a>
+  </div>
   <div class="kpi-grid four">
     ${kpi('إجمالي الوحدات', num(stats.total), `${num(stats.rent)} إيجار · ${num(stats.sale)} بيع`)}
     ${kpi('متاحة', num(stats.available), 'جاهزة للمعاينة')}
@@ -119,7 +122,7 @@ export function listingsPage({ user, rows, stats, opts, filters, flash }) {
         (p) => `<article class="listing-card">
       <div class="listing-thumb"><img src="${esc(p.photo)}" alt="${esc(p.title)}" loading="lazy" /><span class="tag">${esc(p.purpose)}</span></div>
       <div class="listing-body">
-        <div class="listing-top"><h3>${esc(p.title)}</h3>${chip(p.status)}</div>
+        <div class="listing-top"><h3>${esc(p.title)}</h3><span class="row-tools">${chip(p.status)}<button class="icon-btn danger" type="button" data-delete="/app/listings/${p.id}/delete" data-name="${esc(p.title)}" title="حذف الوحدة">${icon('trash', 16)}</button></span></div>
         <p class="muted">${esc(p.city)} · ${esc(p.district)} · ${num(p.area)}م · ${num(p.rooms)} غرف</p>
         <div class="listing-foot"><strong>${esc(priceText(p))}</strong><span class="muted">${esc(p.code)}</span></div>
         <div class="listing-foot"><span class="muted">${esc(p.owner_name)}</span><span class="muted">${esc(p.agent_name)}</span></div>
@@ -129,7 +132,7 @@ export function listingsPage({ user, rows, stats, opts, filters, flash }) {
       .join('')}
   </div>`;
 
-  return adminShell({ user, title: 'العقارات', active: '/app/listings', content, flash });
+  return adminShell({ user, title: 'العقارات', active: '/app/listings', content, flash, error });
 }
 
 export function searchPage({ user, rows, stats, opts, filters, flash }) {
@@ -329,8 +332,11 @@ export function tenantsPage({ user, rows, stats, flash }) {
   return adminShell({ user, title: 'المستأجرون', active: '/app/tenants', content, flash });
 }
 
-export function contractsPage({ user, rows, stats, status, flash }) {
+export function contractsPage({ user, rows, stats, status, flash, error = '' }) {
   const content = `
+  <div class="page-actions">
+    <a class="btn btn-sm" href="/app/contracts/new">${icon('plus', 16)} عقد جديد</a>
+  </div>
   <div class="kpi-grid four">
     ${kpi('إجمالي العقود', num(stats.total), `${num(stats.active)} ساري`)}
     ${kpi('قيد التجديد', num(stats.renewing), 'محتاجة متابعة')}
@@ -348,7 +354,7 @@ export function contractsPage({ user, rows, stats, status, flash }) {
     </div>
     <div class="table-wrap">
       <table class="data">
-        <thead><tr><th>العقد</th><th>الوحدة</th><th>المستأجر</th><th>المندوب</th><th>من</th><th>إلى</th><th>الإيجار</th><th>العمولة</th><th>الحالة</th></tr></thead>
+        <thead><tr><th>العقد</th><th>الوحدة</th><th>المستأجر</th><th>المندوب</th><th>من</th><th>إلى</th><th>الإيجار</th><th>العمولة</th><th>الحالة</th><th></th></tr></thead>
         <tbody>
           ${rows
             .map(
@@ -362,6 +368,7 @@ export function contractsPage({ user, rows, stats, status, flash }) {
               <td class="cell-strong">${esc(money(c.rent))}</td>
               <td>${esc(money(c.commission))}</td>
               <td>${chip(c.status)}</td>
+              <td class="cell-actions"><button class="icon-btn danger" type="button" data-delete="/app/contracts/${c.id}/delete" data-name="${esc(c.ref)}" title="حذف العقد">${icon('trash', 16)}</button></td>
             </tr>`
             )
             .join('')}
@@ -370,7 +377,7 @@ export function contractsPage({ user, rows, stats, status, flash }) {
     </div>
   </div>`;
 
-  return adminShell({ user, title: 'العقود', active: '/app/contracts', content, flash });
+  return adminShell({ user, title: 'العقود', active: '/app/contracts', content, flash, error });
 }
 
 export function commissionPage({ user, rows, byAgent, flash }) {
@@ -550,39 +557,127 @@ export function reportsPage({ user, data, kpis, flash }) {
   return adminShell({ user, title: 'التقارير', active: '/app/reports', content, flash });
 }
 
-export function adminPage({ user, settings, users, flash }) {
+function roleLabel(role) {
+  return role === 'admin' ? 'مدير' : role === 'agent' ? 'مندوب' : 'عميل';
+}
+
+export function adminPage({ user, settings, users, flash, error = '' }) {
   const content = `
   <div class="grid-2">
     <div class="card">
       <div class="card-head"><h3>إعدادات المكتب</h3></div>
       <form class="form-stack" method="post" action="/app/admin">
         <label>اسم المكتب<input name="brand_name" value="${esc(settings.brand_name)}" /></label>
-        <label>رقم الدعم<input name="support_phone" value="${esc(settings.support_phone)}" /></label>
+        <label>رقم الدعم<input name="support_phone" value="${esc(settings.support_phone)}" dir="ltr" /></label>
         <label>هدف التحصيل %<input name="collection_target" value="${esc(settings.collection_target)}" /></label>
         <button class="btn" type="submit">حفظ الإعدادات</button>
       </form>
     </div>
     <div class="card">
-      <div class="card-head"><h3>حسابات الدخول</h3></div>
-      <div class="table-wrap">
-        <table class="data">
-          <thead><tr><th>الاسم</th><th>البريد</th><th>الدور</th></tr></thead>
-          <tbody>
-            ${users
-              .map(
-                (u) => `<tr>
-              <td class="cell-strong">${esc(u.name)}</td>
-              <td class="cell-muted">${esc(u.email)}</td>
-              <td>${chip(u.role === 'admin' ? 'نشط' : 'جديد')} ${esc(u.job_title)}</td>
-            </tr>`
-              )
-              .join('')}
-          </tbody>
-        </table>
-      </div>
-      <p class="muted small" style="margin-top:12px">الحسابات التجريبية: admin@aqarmanager.app · agent@aqarmanager.app · client@aqarmanager.app</p>
+      <div class="card-head"><h3>إضافة حساب</h3><span class="muted">يدخل النظام فوراً</span></div>
+      <form class="form-stack" method="post" action="/app/admin/users">
+        <label>الاسم<input name="name" required placeholder="اسم الموظف" /></label>
+        <label>البريد الإلكتروني<input name="email" type="email" required dir="ltr" placeholder="name@aqarmanager.app" /></label>
+        <label>كلمة المرور<input name="password" type="password" required minlength="6" autocomplete="new-password" /></label>
+        <div class="form-row">
+          <label>الدور<select name="role"><option value="admin">مدير</option><option value="agent">مندوب</option><option value="client">عميل</option></select></label>
+          <label>المسمى الوظيفي<input name="job_title" placeholder="مندوب عقاري" /></label>
+        </div>
+        <button class="btn" type="submit">إضافة الحساب</button>
+      </form>
     </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h3>حسابات الدخول</h3><span class="muted">${esc(num(users.length))} حساب</span></div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>الاسم</th><th>البريد</th><th>الدور</th><th></th></tr></thead>
+        <tbody>
+          ${users
+            .map(
+              (u) => `<tr>
+            <td class="cell-strong">${esc(u.name)}</td>
+            <td class="cell-muted" dir="ltr">${esc(u.email)}</td>
+            <td>${chip(roleLabel(u.role))} <span class="cell-muted">${esc(u.job_title)}</span></td>
+            <td class="cell-actions">${
+              u.id === user.id
+                ? '<span class="cell-muted small">أنت</span>'
+                : `<button class="icon-btn danger" type="button" data-delete="/app/admin/users/${u.id}/delete" data-name="${esc(u.name)}" title="حذف الحساب">${icon('trash', 16)}</button>`
+            }</td>
+          </tr>`
+            )
+            .join('')}
+        </tbody>
+      </table>
+    </div>
+    <p class="muted small" style="margin-top:12px">لا يمكن حذف الحساب المسجل به الآن، ولا آخر مدير في النظام.</p>
   </div>`;
 
-  return adminShell({ user, title: 'الإدارة', active: '/app/admin', content, flash });
+  return adminShell({ user, title: 'الإدارة', active: '/app/admin', content, flash, error });
+}
+
+export function propertyFormPage({ user, opts, values = {}, error = '' }) {
+  const v = (k, d = '') => esc(values[k] ?? d);
+  const opt = (list, key, label, selected) =>
+    list.map((o) => `<option value="${esc(o[key])}"${String(selected) === String(o[key]) ? ' selected' : ''}>${esc(o[label])}</option>`).join('');
+  const content = `
+  <div class="card">
+    <div class="card-head"><h3>وحدة جديدة</h3><a class="muted" href="/app/listings">رجوع للقائمة</a></div>
+    ${error ? `<div class="alert alert-error">${esc(error)}</div>` : ''}
+    <form class="form-grid" method="post" action="/app/listings">
+      <label class="span2">عنوان الوحدة<input name="title" required value="${v('title')}" placeholder="شقة 140م في المعادي" /></label>
+      <label>النوع<select name="kind">${opts.kinds.map((k) => `<option value="${esc(k)}"${values.kind === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select></label>
+      <label>الغرض<select name="purpose">${opts.purposes.map((k) => `<option value="${esc(k)}"${values.purpose === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select></label>
+      <label>المساحة (م²)<input name="area" type="number" min="20" required value="${v('area', 120)}" /></label>
+      <label>الغرف<input name="rooms" type="number" min="0" required value="${v('rooms', 3)}" /></label>
+      <label>الحمامات<input name="baths" type="number" min="0" required value="${v('baths', 2)}" /></label>
+      <label>المدينة<input name="city" required value="${v('city')}" placeholder="القاهرة" /></label>
+      <label>الحي<input name="district" required value="${v('district')}" placeholder="المعادي" /></label>
+      <label class="span2">العنوان بالتفصيل<input name="address" value="${v('address')}" placeholder="شارع 9، الدور الثالث" /></label>
+      <label>المالك<select name="owner_id" required>${opt(opts.owners, 'id', 'name', values.owner_id)}</select></label>
+      <label>المندوب<select name="agent_id" required>${opt(opts.agents, 'id', 'name', values.agent_id)}</select></label>
+      <label>الإيجار الشهري (ج.م)<input name="rent" type="number" min="0" value="${v('rent', 0)}" /></label>
+      <label>سعر البيع (ج.م)<input name="price" type="number" min="0" value="${v('price', 0)}" /></label>
+      <label>الحالة<select name="status">${opts.statuses.map((k) => `<option value="${esc(k)}"${values.status === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select></label>
+      <label>صورة الوحدة<select name="photo">${opts.photos.map((k) => `<option value="${esc(k)}"${values.photo === k ? ' selected' : ''}>${esc(k.split('/').pop())}</option>`).join('')}</select></label>
+      <label class="span2">ملاحظات<textarea name="note" rows="3">${v('note')}</textarea></label>
+      <div class="form-actions span2">
+        <a class="btn btn-outline" href="/app/listings">إلغاء</a>
+        <button class="btn" type="submit">حفظ الوحدة</button>
+      </div>
+    </form>
+  </div>`;
+  return adminShell({ user, title: 'وحدة جديدة', active: '/app/listings', content });
+}
+
+export function contractFormPage({ user, opts, values = {}, error = '' }) {
+  const v = (k, d = '') => esc(values[k] ?? d);
+  const content = `
+  <div class="card">
+    <div class="card-head"><h3>عقد جديد</h3><a class="muted" href="/app/contracts">رجوع للقائمة</a></div>
+    ${error ? `<div class="alert alert-error">${esc(error)}</div>` : ''}
+    <form class="form-grid" method="post" action="/app/contracts">
+      <label class="span2">الوحدة<select name="property_id" required>${opts.properties
+        .map((p) => `<option value="${p.id}"${String(values.property_id) === String(p.id) ? ' selected' : ''}>${esc(p.title)}</option>`)
+        .join('')}</select></label>
+      <label>المستأجر<select name="tenant_id" required>${opts.tenants
+        .map((t) => `<option value="${t.id}"${String(values.tenant_id) === String(t.id) ? ' selected' : ''}>${esc(t.name)}</option>`)
+        .join('')}</select></label>
+      <label>المندوب<select name="agent_id" required>${opts.agents
+        .map((a) => `<option value="${a.id}"${String(values.agent_id) === String(a.id) ? ' selected' : ''}>${esc(a.name)}</option>`)
+        .join('')}</select></label>
+      <label>تاريخ البداية<input name="start_day" type="date" required value="${v('start_day')}" /></label>
+      <label>تاريخ النهاية<input name="end_day" type="date" required value="${v('end_day')}" /></label>
+      <label>الإيجار الشهري (ج.م)<input name="rent" type="number" min="0" required value="${v('rent', 0)}" /></label>
+      <label>التأمين (ج.م)<input name="deposit" type="number" min="0" value="${v('deposit', 0)}" /></label>
+      <label>الحالة<select name="status"><option value="ساري">ساري</option><option value="قيد التجديد">قيد التجديد</option><option value="منتهي">منتهي</option></select></label>
+      <div class="form-actions span2">
+        <a class="btn btn-outline" href="/app/contracts">إلغاء</a>
+        <button class="btn" type="submit">حفظ العقد</button>
+      </div>
+    </form>
+    <p class="muted small">أول فاتورة إيجار بتتعمل تلقائياً مع العقد.</p>
+  </div>`;
+  return adminShell({ user, title: 'عقد جديد', active: '/app/contracts', content });
 }

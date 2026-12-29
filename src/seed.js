@@ -59,7 +59,7 @@ export function seed() {
 
   setSetting('brand_name', 'Aqar Manager');
   setSetting('support_phone', '0100 774 2211');
-  setSetting('footer_note', 'بيانات تجريبية للعرض.');
+  setSetting('footer_note', 'كل الحقوق محفوظة.');
   setSetting('collection_target', '95');
 
   // ---- owners ----

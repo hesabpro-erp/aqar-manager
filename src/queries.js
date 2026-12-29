@@ -1,5 +1,5 @@
-import { all, one } from './db.js';
-import { isoDate, arDate, arWeekday, money, num } from './format.js';
+import { all, one, run } from './db.js';
+import { isoDate, arDate, arWeekday, money, num, todayIso } from './format.js';
 
 export function compactMoney(v) {
   const n = Number(v || 0);
@@ -78,7 +78,7 @@ export function listings({ q = '', kind = '', purpose = '', city = '', status = 
   const sql = `SELECT p.*, o.name AS owner_name, a.name AS agent_name
     FROM properties p JOIN owners o ON o.id = p.owner_id JOIN agents a ON a.id = p.agent_id
     ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
-    ORDER BY p.views DESC LIMIT ?`;
+    ORDER BY p.listed_at DESC, p.id DESC LIMIT ?`;
   return all(sql, ...params, limit).map((r) => ({ ...r, priceLabel: priceLabel(r) }));
 }
 
@@ -297,3 +297,110 @@ export function clientPortal(clientId) {
 }
 
 export { arDate, money, num };
+
+// ---------------------------------------------------------------- CRUD
+export function formOptions() {
+  return {
+    owners: all('SELECT id, name FROM owners ORDER BY name'),
+    agents: all('SELECT id, name FROM agents ORDER BY name'),
+    properties: all('SELECT id, title, rent, owner_id, agent_id FROM properties ORDER BY title'),
+    tenants: all('SELECT id, name FROM tenants ORDER BY name'),
+    kinds: ['شقة', 'فيلا', 'دوبلكس', 'مكتب', 'محل تجاري'],
+    purposes: ['إيجار', 'بيع'],
+    statuses: ['متاحة', 'مؤجرة', 'محجوزة', 'تحت الصيانة'],
+    photos: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/img/listing-${n}.jpg`),
+  };
+}
+
+export function nextCode(prefix, table, column) {
+  const n = one(`SELECT coalesce(max(id),0) AS m FROM ${table}`).m;
+  return `${prefix}-${1000 + n + 1}`;
+}
+
+export function createProperty(d) {
+  const code = nextCode('AQ', 'properties', 'code');
+  run(
+    `INSERT INTO properties (code, title, kind, purpose, area, rooms, baths, city, district, address, owner_id, agent_id, rent, price, status, photo, views, listed_at, note)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+    code,
+    d.title,
+    d.kind,
+    d.purpose,
+    d.area,
+    d.rooms,
+    d.baths,
+    d.city,
+    d.district,
+    d.address,
+    d.owner_id,
+    d.agent_id,
+    d.rent,
+    d.price,
+    d.status,
+    d.photo,
+    todayIso(),
+    d.note || ''
+  );
+  return one('SELECT * FROM properties WHERE code = ?', code);
+}
+
+export function deleteProperty(id) {
+  const contracts = one('SELECT count(*) AS n FROM contracts WHERE property_id = ?', id).n;
+  if (contracts) return { error: 'لا يمكن حذف وحدة عليها عقود سارية أو مؤرشفة' };
+  run('DELETE FROM appointments WHERE property_id = ?', id);
+  run('DELETE FROM maintenance WHERE property_id = ?', id);
+  run('DELETE FROM invoices WHERE property_id = ?', id);
+  run('DELETE FROM properties WHERE id = ?', id);
+  return { ok: true };
+}
+
+export function createContract(d) {
+  const ref = nextCode('CT', 'contracts', 'ref');
+  run(
+    `INSERT INTO contracts (ref, property_id, tenant_id, agent_id, start_day, end_day, rent, deposit, commission, status, renew, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
+    ref,
+    d.property_id,
+    d.tenant_id,
+    d.agent_id,
+    d.start_day,
+    d.end_day,
+    d.rent,
+    d.deposit,
+    Math.round(Number(d.rent) * 0.25),
+    d.status,
+    todayIso()
+  );
+  const contract = one('SELECT * FROM contracts WHERE ref = ?', ref);
+  // every contract opens with its first rent invoice
+  const n = one('SELECT coalesce(max(id),0) AS m FROM invoices').m;
+  run(
+    `INSERT INTO invoices (ref, contract_id, property_id, kind, title, amount, due_day, paid_day, method, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, NULL, '', ?)`,
+    `INV-${7700 + n + 1}`,
+    contract.id,
+    d.property_id,
+    'إيجار',
+    'إيجار أول شهر',
+    d.rent,
+    d.start_day,
+    'مستحق'
+  );
+  run("UPDATE properties SET status = 'مؤجرة' WHERE id = ?", d.property_id);
+  return contract;
+}
+
+export function deleteContract(id) {
+  run('DELETE FROM invoices WHERE contract_id = ?', id);
+  run('DELETE FROM contracts WHERE id = ?', id);
+  return { ok: true };
+}
+
+export function deleteUser(id) {
+  run('DELETE FROM users WHERE id = ?', id);
+  return { ok: true };
+}
+
+export function countAdmins() {
+  return one("SELECT count(*) AS n FROM users WHERE role = 'admin'").n;
+}

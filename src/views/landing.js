@@ -22,7 +22,7 @@ function bigChart(series) {
 }
 
 export function landingPage({ kpis, series, featured, rentals, sales }) {
-  const body = `${publicNav({ active: 'الرئيسية' })}
+  const body = `${publicNav({ active: 'home' })}
 <main id="top">
   <section class="hero">
     <div class="hero-inner">
@@ -30,7 +30,7 @@ export function landingPage({ kpis, series, featured, rentals, sales }) {
         <h1>بيتك الجاي أقرب<br />مما تتخيل</h1>
         <p>نظام سهل وسريع على الكمبيوتر والموبايل، بالعربي والإنجليزي.</p>
         <div class="hero-actions">
-          <a class="btn btn-cta" href="/login">جرّب دلوقتي</a>
+          <a class="btn btn-cta" href="/login">دخول</a>
           <a class="btn btn-ghost" href="#for-rent">شاهد العرض</a>
         </div>
       </div>
@@ -152,40 +152,16 @@ export function landingPage({ kpis, series, featured, rentals, sales }) {
     </div>
   </section>
 
-  <section class="section" id="pricing" style="padding-top:0">
-    <div class="section-head">
-      <h2>أسعار واضحة للمكتب والشركة</h2>
-      <p>ابدأ مجانًا 14 يوم، وبعدها اختار الباقة اللي على قد شغلك.</p>
-    </div>
-    <div class="plans">
-      <div class="plan">
-        <h3>مندوب</h3>
-        <div class="price">299 ج<small> / شهريًا</small></div>
-        <ul><li>حتى 50 وحدة</li><li>عملاء ومعاينات</li><li>تطبيق موبايل للمندوب</li><li>عمولات تلقائية</li></ul>
-        <a class="btn btn-outline" href="/login">ابدأ الآن</a>
-      </div>
-      <div class="plan highlight">
-        <h3>مكتب عقاري</h3>
-        <div class="price">749 ج<small> / شهريًا</small></div>
-        <ul><li>وحدات وعقود غير محدودة</li><li>تحصيل إيجار ومتأخرات</li><li>صيانة وفواتير</li><li>تقارير لكل مندوب</li></ul>
-        <a class="btn btn-cta" href="/login">ابدأ الآن</a>
-      </div>
-      <div class="plan">
-        <h3>شركة إدارة</h3>
-        <div class="price">1,490 ج<small> / شهريًا</small></div>
-        <ul><li>فروع ومدن متعددة</li><li>صلاحيات لكل دور</li><li>ربط المحفظة والدفع</li><li>دعم أولوية</li></ul>
-        <a class="btn btn-outline" href="/login">تواصل معنا</a>
-      </div>
-    </div>
-  </section>
-
   <section class="section" style="padding-top:0">
     <div class="cta-band">
       <div>
         <h2>جاهز تدير وحداتك من مكان واحد؟</h2>
-        <p>ثلاث حسابات تجريبية جاهزة: مديرة النظام، مندوب، وعميل.</p>
+        <p>النظام بيشتغل على الكمبيوتر والموبايل، وبيتفصل على مكتبك بكل صلاحياتك.</p>
       </div>
-      <a class="btn btn-cta" href="/login">دخول التجربة</a>
+      <div class="cta-actions">
+        <a class="btn btn-cta" href="/login">دخول</a>
+        <a class="btn btn-ghost" href="tel:+201007742211">تحدث معنا</a>
+      </div>
     </div>
   </section>
 </main>

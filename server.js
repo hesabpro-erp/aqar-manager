@@ -4,7 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { one, all, run, isSeeded, getSetting, setSetting } from './src/db.js';
 import { seed } from './src/seed.js';
-import { verifyPassword, signSession, readSession } from './src/auth.js';
+import { verifyPassword, signSession, readSession, hashPassword } from './src/auth.js';
+import { setLang, langFromRequest, setPath, langCookie } from './src/i18n.js';
 import * as q from './src/queries.js';
 import { landingPage } from './src/views/landing.js';
 import { loginPage } from './src/views/login.js';
@@ -58,13 +59,20 @@ function readBody(req) {
   });
 }
 
+let langCookieHeader = null;
+
 const redirect = (res, location, headers = {}) => {
-  res.writeHead(302, { Location: location, ...headers });
+  const extra = langCookieHeader ? { 'Set-Cookie': langCookieHeader } : {};
+  const merged = { ...extra, ...headers };
+  if (extra['Set-Cookie'] && headers['Set-Cookie']) merged['Set-Cookie'] = [extra['Set-Cookie'], headers['Set-Cookie']];
+  res.writeHead(302, { Location: location, ...merged });
   res.end();
 };
 
 const sendHtml = (res, html, status = 200) => {
-  res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8' });
+  const headers = { 'Content-Type': 'text/html; charset=utf-8' };
+  if (langCookieHeader) headers['Set-Cookie'] = langCookieHeader;
+  res.writeHead(status, headers);
   res.end(html);
 };
 
@@ -117,6 +125,13 @@ const server = http.createServer(async (req, res) => {
   const msg = url.searchParams.get('msg') || '';
   const err = url.searchParams.get('err') || '';
 
+  const lang = setLang(langFromRequest(req, url));
+  langCookieHeader = url.searchParams.has('lang') ? langCookie(lang) : null;
+  const cleanParams = new URLSearchParams(url.search);
+  cleanParams.delete('lang');
+  const qs = cleanParams.toString();
+  setPath(pathname + (qs ? `?${qs}` : ''));
+
   if (pathname === '/api/health') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ ok: true, units: one('SELECT count(*) AS n FROM properties').n }));
@@ -168,6 +183,125 @@ const server = http.createServer(async (req, res) => {
       if (!user) return redirect(res, `/login?next=${encodeURIComponent(pathname)}`);
       if (user.role !== 'admin') return redirect(res, homeFor(user));
 
+      const delMatch = pathname.match(/^\/app\/listings\/(\d+)\/delete$/);
+      if (delMatch && req.method === 'POST') {
+        const result = q.deleteProperty(Number(delMatch[1]));
+        if (result.error) return redirect(res, '/app/listings?err=' + encodeURIComponent(result.error));
+        return redirect(res, '/app/listings?msg=' + encodeURIComponent('تم حذف الوحدة'));
+      }
+
+      if (pathname === '/app/listings/new' && req.method === 'GET') {
+        sendHtml(res, admin.propertyFormPage({ user, opts: q.formOptions(), values: {} }));
+        return;
+      }
+
+      if (pathname === '/app/listings' && req.method === 'POST') {
+        const body = await readBody(req);
+        const values = Object.fromEntries(body.entries());
+        const opts = q.formOptions();
+        const required = ['title', 'kind', 'purpose', 'city', 'district'];
+        const missing = required.filter((k) => !String(values[k] || '').trim());
+        if (missing.length || !Number(values.area)) {
+          return sendHtml(
+            res,
+            admin.propertyFormPage({ user, opts, values, error: 'لازم تعبي الحقول المطلوبة: العنوان، النوع، الغرض، المدينة، الحي، والمساحة' }),
+            400
+          );
+        }
+        q.createProperty({
+          title: String(values.title).trim(),
+          kind: values.kind,
+          purpose: values.purpose,
+          area: Number(values.area || 0),
+          rooms: Number(values.rooms || 0),
+          baths: Number(values.baths || 0),
+          city: String(values.city).trim(),
+          district: String(values.district).trim(),
+          address: String(values.address || '').trim(),
+          owner_id: Number(values.owner_id || (opts.owners[0] || {}).id || 1),
+          agent_id: Number(values.agent_id || (opts.agents[0] || {}).id || 1),
+          rent: Number(values.rent || 0),
+          price: Number(values.price || 0),
+          status: values.status || 'متاحة',
+          photo: values.photo || '/img/listing-1.jpg',
+          note: String(values.note || '').trim(),
+        });
+        return redirect(res, '/app/listings?msg=' + encodeURIComponent('تمت إضافة الوحدة'));
+      }
+
+      const contractDel = pathname.match(/^\/app\/contracts\/(\d+)\/delete$/);
+      if (contractDel && req.method === 'POST') {
+        q.deleteContract(Number(contractDel[1]));
+        return redirect(res, '/app/contracts?msg=' + encodeURIComponent('تم حذف العقد'));
+      }
+
+      if (pathname === '/app/contracts/new' && req.method === 'GET') {
+        sendHtml(res, admin.contractFormPage({ user, opts: q.formOptions(), values: {} }));
+        return;
+      }
+
+      if (pathname === '/app/contracts' && req.method === 'POST') {
+        const body = await readBody(req);
+        const values = Object.fromEntries(body.entries());
+        const opts = q.formOptions();
+        if (!values.property_id || !values.tenant_id || !values.start_day || !values.end_day || !Number(values.rent)) {
+          return sendHtml(res, admin.contractFormPage({ user, opts, values, error: 'لازم تختار الوحدة والمستأجر وتكتب التواريخ والإيجار' }), 400);
+        }
+        q.createContract({
+          property_id: Number(values.property_id),
+          tenant_id: Number(values.tenant_id),
+          agent_id: Number(values.agent_id || (opts.agents[0] || {}).id || 1),
+          start_day: values.start_day,
+          end_day: values.end_day,
+          rent: Number(values.rent),
+          deposit: Number(values.deposit || 0),
+          status: values.status || 'ساري',
+        });
+        return redirect(res, '/app/contracts?msg=' + encodeURIComponent('تمت إضافة العقد'));
+      }
+
+      if (pathname === '/app/admin/users' && req.method === 'POST') {
+        const body = await readBody(req);
+        const name = String(body.get('name') || '').trim();
+        const email = String(body.get('email') || '').trim().toLowerCase();
+        const password = String(body.get('password') || '');
+        const role = ['admin', 'agent', 'client'].includes(String(body.get('role'))) ? String(body.get('role')) : 'agent';
+        const jobTitle = String(body.get('job_title') || '').trim() || (role === 'admin' ? 'مدير النظام' : role === 'agent' ? 'مندوب عقاري' : 'عميل');
+        let problem = '';
+        if (!name || !email) problem = 'الاسم والبريد الإلكتروني مطلوبين';
+        else if (password.length < 6) problem = 'كلمة المرور لازم 6 حروف على الأقل';
+        else if (one('SELECT id FROM users WHERE lower(email) = ?', email)) problem = 'البريد مستخدم بالفعل';
+        if (problem) {
+          return sendHtml(
+            res,
+            admin.adminPage({ user, settings: settings(), users: all('SELECT * FROM users ORDER BY id'), error: problem }),
+            400
+          );
+        }
+        run(
+          "INSERT INTO users (name, email, password_hash, role, job_title, phone, photo, agent_id, client_id) VALUES (?, ?, ?, ?, ?, '', '', NULL, NULL)",
+          name,
+          email,
+          hashPassword(password),
+          role,
+          jobTitle
+        );
+        return redirect(res, '/app/admin?msg=' + encodeURIComponent('تمت إضافة الحساب'));
+      }
+
+      const userDel = pathname.match(/^\/app\/admin\/users\/(\d+)\/delete$/);
+      if (userDel && req.method === 'POST') {
+        const targetId = Number(userDel[1]);
+        const target = one('SELECT * FROM users WHERE id = ?', targetId);
+        let problem = '';
+        if (!target) problem = 'الحساب غير موجود';
+        else if (target.id === user.id) problem = 'لا يمكنك حذف حسابك الحالي';
+        else if (target.role === 'admin' && q.countAdmins() <= 1) problem = 'لا يمكن حذف آخر مدير في النظام';
+        if (problem) return redirect(res, '/app/admin?err=' + encodeURIComponent(problem));
+        q.deleteUser(targetId);
+        return redirect(res, '/app/admin?msg=' + encodeURIComponent('تم حذف الحساب'));
+      }
+
       if (pathname === '/app') {
         sendHtml(
           res,
@@ -200,6 +334,7 @@ const server = http.createServer(async (req, res) => {
             opts: q.filterOptions(),
             filters,
             flash: msg,
+            error: err,
           })
         );
         return;
@@ -277,7 +412,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (pathname === '/app/admin' && req.method === 'GET') {
-        sendHtml(res, admin.adminPage({ user, settings: settings(), users: all('SELECT * FROM users ORDER BY id'), flash: msg }));
+        sendHtml(res, admin.adminPage({ user, settings: settings(), users: all('SELECT * FROM users ORDER BY id'), flash: msg, error: err }));
         return;
       }
 

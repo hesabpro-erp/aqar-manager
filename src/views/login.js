@@ -1,4 +1,4 @@
-import { doc, esc, globeIcon } from './layout.js';
+import { doc, esc, brandLockup, langSwitch, icon } from './layout.js';
 import { num } from '../format.js';
 
 const DEMO = [
@@ -10,7 +10,7 @@ const DEMO = [
 export function loginPage({ error = '', kpis, next = '' }) {
   const body = `<div class="auth-wrap">
   <section class="auth-side has-photo">
-    <div class="brand" style="color:#fff;margin:0;font-size:24px">Aqar Manager</div>
+    <div class="auth-brand">${brandLockup({ size: 36, tone: 'light' })}</div>
     <h2>بيتك الجاي أقرب<br />مما تتخيل</h2>
     <p>نظام إدارة عقارات على الكمبيوتر والموبايل، بالعربي والإنجليزي.</p>
     <div class="stats">
@@ -18,9 +18,13 @@ export function loginPage({ error = '', kpis, next = '' }) {
       <div><b>${esc(num(kpis.active))}</b><span>عقد ساري</span></div>
       <div><b>${esc(num(kpis.pct))}%</b><span>نسبة التحصيل</span></div>
     </div>
-    <p style="font-size:13px;opacity:.85">${esc(num(kpis.tenants))} مستأجر نشط · ${esc(num(kpis.openTickets))} طلب صيانة مفتوح</p>
+    <p class="auth-side-note">${esc(num(kpis.tenants))} مستأجر نشط · ${esc(num(kpis.openTickets))} طلب صيانة مفتوح</p>
   </section>
   <section class="auth-main">
+    <div class="auth-top">
+      <a class="auth-home" href="/">${icon('arrowLeft', 15)} رجوع للصفحة الرئيسية</a>
+      ${langSwitch()}
+    </div>
     <div class="auth-card">
       <h1>تسجيل الدخول</h1>
       <p class="sub">ادخل بحسابك للوصول للوحة التحكم أو تطبيق الموبايل.</p>
@@ -41,12 +45,11 @@ export function loginPage({ error = '', kpis, next = '' }) {
         <h4>حسابات التجربة — اضغط لتعبئة البيانات</h4>
         ${DEMO.map(
           (d) => `<button class="demo-btn" type="button" data-email="${esc(d.email)}" data-pass="${esc(d.password)}">
-          <span><b>${esc(d.role)}</b> · ${esc(d.name)}<br /><span style="font-size:12px;color:#64748b">${esc(d.note)}</span></span>
+          <span><b>${esc(d.role)}</b> · ${esc(d.name)}<br /><span class="demo-note">${esc(d.note)}</span></span>
           <small>${esc(d.email)}</small>
         </button>`
         ).join('\n        ')}
       </div>
-      <p style="margin-top:14px;font-size:13px;color:#64748b;text-align:center"><a href="/" style="color:#b45309">← رجوع للصفحة الرئيسية</a></p>
     </div>
   </section>
 </div>
