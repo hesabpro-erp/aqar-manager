@@ -15,7 +15,7 @@ function bigChart(series) {
     ${series
       .map((s) => {
         const h = Math.max(12, Math.round((s.value / max) * 100));
-        return `<span class="${s.alt ? 'alt' : ''}" style="height:${h}%" title="${esc(arDayMonth(s.day))} · ${esc(num(s.value))} معاينة"></span>`;
+        return `<span style="height:${h}%" title="${esc(arDayMonth(s.day))} · ${esc(num(s.value))} معاينة"></span>`;
       })
       .join('')}
   </div>`;
