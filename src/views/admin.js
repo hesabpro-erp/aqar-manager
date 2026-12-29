@@ -12,7 +12,8 @@ function chip(status) {
 }
 
 function kpi(label, value, hint = '', tone = '') {
-  return `<div class="kpi"><div class="l">${esc(label)}</div><div class="v">${esc(value)}</div>${
+  const long = String(value).length > 12 ? ' long' : '';
+  return `<div class="kpi"><div class="l">${esc(label)}</div><div class="v${long}">${esc(value)}</div>${
     hint ? `<div class="hint ${tone}">${esc(hint)}</div>` : ''
   }</div>`;
 }
@@ -20,9 +21,9 @@ function kpi(label, value, hint = '', tone = '') {
 function priceText(p) {
   if (p.purpose === 'بيع') {
     const n = Number(p.price || 0);
-    return n >= 1000000 ? `${(n / 1000000).toFixed(n % 1000000 === 0 ? 0 : 1)}M ج` : `${num(n)} ج`;
+    return n >= 1000000 ? `${(n / 1000000).toFixed(n % 1000000 === 0 ? 0 : 1)}M\u00A0ج` : `${num(n)}\u00A0ج`;
   }
-  return `${num(p.rent)} ج/شهر`;
+  return `${num(p.rent)}\u00A0ج/شهر`;
 }
 
 function chart(series, { height = 300 } = {}) {
@@ -60,7 +61,7 @@ export function dashboardPage({ user, kpis, series, featured, upcoming, flash })
       .map(
         (f) => `<div class="activity-row">
         <div class="name"><span class="cell-icon"><img class="thumb-av" src="${esc(f.photo)}" alt="" loading="lazy" /></span>${esc(f.title)}</div>
-        <div class="qty">${esc(priceText(f))}</div>
+        <div class="qty"><span class="price">${esc(priceText(f))}</span></div>
         <div><a class="chip" href="/app/listings?id=${f.id}">عرض</a></div>
       </div>`
       )
@@ -131,7 +132,7 @@ export function listingsPage({ user, rows, stats, opts, filters, flash, error = 
       <div class="listing-body">
         <div class="listing-top"><h3>${esc(p.title)}</h3><span class="row-tools">${chip(p.status)}<button class="icon-btn danger" type="button" data-delete="/app/listings/${p.id}/delete" data-name="${esc(p.title)}" title="حذف الوحدة">${icon('trash', 16)}</button></span></div>
         <p class="muted">${esc(p.city)} · ${esc(p.district)} · ${num(p.area)}م · ${num(p.rooms)} غرف</p>
-        <div class="listing-foot"><strong>${esc(priceText(p))}</strong><span class="muted">${esc(p.code)}</span></div>
+        <div class="listing-foot"><strong class="price">${esc(priceText(p))}</strong><span class="muted">${esc(p.code)}</span></div>
         <div class="listing-foot"><span class="muted">${esc(p.owner_name)}</span><span class="muted">${esc(p.agent_name)}</span></div>
       </div>
     </article>`
@@ -174,7 +175,7 @@ export function searchPage({ user, rows, stats, opts, filters, flash }) {
               <td class="cell-muted">${esc(p.kind)} · ${esc(p.purpose)}</td>
               <td class="cell-muted">${esc(p.city)} — ${esc(p.district)}</td>
               <td>${num(p.area)}م</td>
-              <td class="cell-strong">${esc(priceText(p))}</td>
+              <td class="cell-strong"><span class="price">${esc(priceText(p))}</span></td>
               <td>${chip(p.status)}</td>
               <td class="cell-muted">${esc(p.agent_name)}</td>
             </tr>`
@@ -268,7 +269,7 @@ export function appointmentsPage({ user, days, rows, day, flash }) {
               <td class="cell-muted">${esc(a.agent_name)}</td>
               <td>${chip(a.kind)}</td>
               <td>${chip(a.status)}</td>
-              <td class="cell-muted">${esc(a.ref)}</td>
+              <td class="cell-muted"><span class="ref">${esc(a.ref)}</span></td>
             </tr>`
                   )
                   .join('')
@@ -372,7 +373,7 @@ export function contractsPage({ user, rows, stats, status, flash, error = '' }) 
           ${rows
             .map(
               (c) => `<tr>
-              <td class="cell-strong">${esc(c.ref)}</td>
+              <td class="cell-strong"><span class="ref">${esc(c.ref)}</span></td>
               <td>${esc(c.property_title)}<div class="cell-muted small">${esc(c.district)}</div></td>
               <td>${esc(c.tenant_name)}</td>
               <td class="cell-muted">${esc(c.agent_name)}</td>
@@ -427,7 +428,7 @@ export function commissionPage({ user, rows, byAgent, flash }) {
           ${rows
             .map(
               (c) => `<tr>
-              <td class="cell-strong">${esc(c.ref)}</td>
+              <td class="cell-strong"><span class="ref">${esc(c.ref)}</span></td>
               <td>${esc(c.agent_name)}</td>
               <td class="cell-muted">${esc(c.property_title)}</td>
               <td class="cell-muted">${esc(c.tenant_name)}</td>
@@ -469,7 +470,7 @@ export function maintenancePage({ user, rows, stats, status, flash }) {
           ${rows
             .map(
               (m) => `<tr>
-              <td class="cell-strong">${esc(m.ref)}<div class="cell-muted small">${esc(m.description)}</div></td>
+              <td class="cell-strong"><span class="ref">${esc(m.ref)}</span><div class="cell-muted small">${esc(m.description)}</div></td>
               <td>${esc(m.property_title)}</td>
               <td class="cell-muted">${esc(m.tenant_name || '—')}</td>
               <td>${esc(m.kind)}</td>
@@ -612,7 +613,7 @@ export function adminPage({ user, settings, users, flash, error = '' }) {
               (u) => `<tr>
             <td class="cell-strong">${esc(u.name)}</td>
             <td class="cell-muted" dir="ltr">${esc(u.email)}</td>
-            <td>${chip(roleLabel(u.role))} <span class="cell-muted">${esc(u.job_title)}</span></td>
+            <td>${chip(roleLabel(u.role))}</td>
             <td class="cell-actions">${
               u.id === user.id
                 ? '<span class="cell-muted small">أنت</span>'

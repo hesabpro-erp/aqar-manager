@@ -18,12 +18,14 @@ const months = () => (isEn() ? MONTHS_EN : MONTHS_AR);
 const days = () => (isEn() ? DAYS_EN : DAYS_AR);
 const currency = () => (isEn() ? 'EGP' : 'ج.م');
 
+const NBSP = '\u00A0';
+
 export function money(value, cur) {
-  return `${nf.format(Number(value || 0))} ${cur || currency()}`;
+  return `${nf.format(Number(value || 0))}${NBSP}${cur || currency()}`;
 }
 
 export function money2(value, cur) {
-  return `${nf2.format(Number(value || 0))} ${cur || currency()}`;
+  return `${nf2.format(Number(value || 0))}${NBSP}${cur || currency()}`;
 }
 
 export function num(value) {

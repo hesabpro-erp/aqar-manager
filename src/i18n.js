@@ -127,7 +127,7 @@ export const DICT = {
   "متاحة": "Available",
   "تم": "Done",
   "مستحق": "Due",
-  "قيد التجديد": "renewing",
+  "قيد التجديد": "Renewing",
   "مجدول": "Scheduled",
   "محجوزة": "Reserved",
   "جاري": "In progress",
