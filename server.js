@@ -363,7 +363,7 @@ async function handleRequest(req, res) {
       }
 
       if (pathname === '/app/listings') {
-        const page = Math.max(1, Number(url.searchParams.get('page') || 1));
+        let page = Math.max(1, Number(url.searchParams.get('page') || 1));
         const filters = {
           q: url.searchParams.get('q') || '',
           kind: url.searchParams.get('kind') || '',
@@ -371,7 +371,10 @@ async function handleRequest(req, res) {
           city: url.searchParams.get('city') || '',
           status: url.searchParams.get('status') || '',
         };
-        const fetched = q.listings({ ...filters, limit: 18, offset: (page - 1) * 18 });
+        const pageSize = 18;
+        let fetched = q.listings({ ...filters, limit: pageSize, offset: (page - 1) * pageSize });
+        const lastPage = Math.max(1, Math.ceil((fetched.total || 0) / pageSize));
+        if (page > lastPage) { page = lastPage; fetched = q.listings({ ...filters, limit: pageSize, offset: (page - 1) * pageSize }); }
         sendHtml(
           res,
           admin.listingsPage({
@@ -383,7 +386,7 @@ async function handleRequest(req, res) {
             flash: msg,
             error: err,
             page,
-            hasNext: page * 18 < (fetched.total || 0),
+            pageSize,
           })
         );
         return;
@@ -395,16 +398,26 @@ async function handleRequest(req, res) {
           kind: url.searchParams.get('kind') || '',
           city: url.searchParams.get('city') || '',
         };
+        let page = Math.max(1, Number(url.searchParams.get('page') || 1));
+        const pageSize = 40;
+        let searchRows = q.listings({ ...filters, limit: pageSize, offset: (page - 1) * pageSize });
+        const lastPage = Math.max(1, Math.ceil((searchRows.total || 0) / pageSize));
+        if (page > lastPage) { page = lastPage; searchRows = q.listings({ ...filters, limit: pageSize, offset: (page - 1) * pageSize }); }
         sendHtml(
           res,
-          admin.searchPage({ user, rows: q.listings({ ...filters, limit: 40 }), stats: q.listingStats(), opts: q.filterOptions(), filters, flash: msg })
+          admin.searchPage({ user, rows: searchRows, page, pageSize, stats: q.listingStats(), opts: q.filterOptions(), filters, flash: msg })
         );
         return;
       }
 
       if (pathname === '/app/leads') {
         const stage = url.searchParams.get('stage') || '';
-        sendHtml(res, admin.leadsPage({ user, rows: q.leads({ stage }), stats: q.leadStats(), stage, flash: msg }));
+        let page = Math.max(1, Number(url.searchParams.get('page') || 1));
+        const pageSize = 40;
+        let rows = q.leads({ stage }, pageSize, (page - 1) * pageSize);
+        const lastPage = Math.max(1, Math.ceil((rows.total || 0) / pageSize));
+        if (page > lastPage) { page = lastPage; rows = q.leads({ stage }, pageSize, (page - 1) * pageSize); }
+        sendHtml(res, admin.leadsPage({ user, rows, page, pageSize, stats: q.leadStats(), stage, flash: msg }));
         return;
       }
 
@@ -415,39 +428,62 @@ async function handleRequest(req, res) {
       }
 
       if (pathname === '/app/owners') {
-        const rows = q.owners();
+        let page = Math.max(1, Number(url.searchParams.get('page') || 1));
+        const pageSize = 40;
+        let rows = q.owners(pageSize, (page - 1) * pageSize);
+        const lastPage = Math.max(1, Math.ceil((rows.total || 0) / pageSize));
+        if (page > lastPage) { page = lastPage; rows = q.owners(pageSize, (page - 1) * pageSize); }
         const units = rows.reduce((s, o) => s + o.units, 0);
         const monthly = rows.reduce((s, o) => s + o.monthly, 0);
-        sendHtml(res, admin.ownersPage({ user, rows, kpis: { units, monthly }, flash: msg }));
+        sendHtml(res, admin.ownersPage({ user, rows, page, pageSize, kpis: { units, monthly }, flash: msg }));
         return;
       }
 
       if (pathname === '/app/tenants') {
-        const rows = q.tenants();
+        let page = Math.max(1, Number(url.searchParams.get('page') || 1));
+        const pageSize = 40;
+        let rows = q.tenants(pageSize, (page - 1) * pageSize);
+        const lastPage = Math.max(1, Math.ceil((rows.total || 0) / pageSize));
+        if (page > lastPage) { page = lastPage; rows = q.tenants(pageSize, (page - 1) * pageSize); }
         const stats = {
           total: one('SELECT count(*) AS n FROM tenants').n,
           active: one("SELECT count(*) AS n FROM tenants WHERE status = 'نشط'").n,
           withContract: one("SELECT count(DISTINCT tenant_id) AS n FROM contracts WHERE status = 'ساري'").n,
           monthly: one("SELECT coalesce(sum(rent),0) AS v FROM contracts WHERE status = 'ساري'").v,
         };
-        sendHtml(res, admin.tenantsPage({ user, rows, stats, flash: msg }));
+        sendHtml(res, admin.tenantsPage({ user, rows, page, pageSize, stats, flash: msg }));
         return;
       }
 
       if (pathname === '/app/contracts') {
         const status = url.searchParams.get('status') || '';
-        sendHtml(res, admin.contractsPage({ user, rows: q.contracts({ status }), stats: q.contractStats(), status, flash: msg }));
+        let page = Math.max(1, Number(url.searchParams.get('page') || 1));
+        const pageSize = 45;
+        let rows = q.contracts({ status }, pageSize, (page - 1) * pageSize);
+        const lastPage = Math.max(1, Math.ceil((rows.total || 0) / pageSize));
+        if (page > lastPage) { page = lastPage; rows = q.contracts({ status }, pageSize, (page - 1) * pageSize); }
+        sendHtml(res, admin.contractsPage({ user, rows, page, pageSize, stats: q.contractStats(), status, flash: msg }));
         return;
       }
 
       if (pathname === '/app/commission') {
-        sendHtml(res, admin.commissionPage({ user, rows: q.commissions(), byAgent: q.commissionStats(), flash: msg }));
+        let page = Math.max(1, Number(url.searchParams.get('page') || 1));
+        const pageSize = 40;
+        let rows = q.commissions(pageSize, (page - 1) * pageSize);
+        const lastPage = Math.max(1, Math.ceil((rows.total || 0) / pageSize));
+        if (page > lastPage) { page = lastPage; rows = q.commissions(pageSize, (page - 1) * pageSize); }
+        sendHtml(res, admin.commissionPage({ user, rows, page, pageSize, byAgent: q.commissionStats(), flash: msg }));
         return;
       }
 
       if (pathname === '/app/maintenance') {
         const status = url.searchParams.get('status') || '';
-        sendHtml(res, admin.maintenancePage({ user, rows: q.maintenance({ status }), stats: q.maintenanceStats(), status, flash: msg }));
+        let page = Math.max(1, Number(url.searchParams.get('page') || 1));
+        const pageSize = 45;
+        let rows = q.maintenance({ status }, pageSize, (page - 1) * pageSize);
+        const lastPage = Math.max(1, Math.ceil((rows.total || 0) / pageSize));
+        if (page > lastPage) { page = lastPage; rows = q.maintenance({ status }, pageSize, (page - 1) * pageSize); }
+        sendHtml(res, admin.maintenancePage({ user, rows, page, pageSize, stats: q.maintenanceStats(), status, flash: msg }));
         return;
       }
 

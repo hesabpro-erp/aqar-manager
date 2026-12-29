@@ -115,10 +115,10 @@ export function listing(id) {
 }
 
 // ---------------------------------------------------------------- leads
-export function leads({ stage = '' } = {}) {
+export function leads({ stage = '' } = {}, limit = 40, offset = 0) {
   const where = stage ? 'WHERE l.stage = ?' : '';
   const params = stage ? [stage] : [];
-  const rows = all(`SELECT l.*, a.name AS agent_name FROM leads l JOIN agents a ON a.id = l.agent_id ${where} ORDER BY l.created_at DESC LIMIT 40`, ...params);
+  const rows = all(`SELECT l.*, a.name AS agent_name FROM leads l JOIN agents a ON a.id = l.agent_id ${where} ORDER BY l.created_at DESC LIMIT ? OFFSET ?`, ...params, limit, offset);
   rows.total = one(`SELECT count(*) AS n FROM leads l ${where}`, ...params).n;
   return rows;
 }
@@ -171,36 +171,36 @@ export function weekDays() {
 }
 
 // ---------------------------------------------------------------- owners / tenants
-export function owners() {
+export function owners(limit = 40, offset = 0) {
   const rows = all(`
     SELECT o.*, count(p.id) AS units,
       coalesce(sum(CASE WHEN p.status = 'مؤجرة' THEN p.rent ELSE 0 END), 0) AS monthly
     FROM owners o LEFT JOIN properties p ON p.owner_id = o.id
-    GROUP BY o.id ORDER BY units DESC LIMIT 40`);
+    GROUP BY o.id ORDER BY units DESC LIMIT ? OFFSET ?`, limit, offset);
   rows.total = one('SELECT count(*) AS n FROM owners').n;
   return rows;
 }
 
-export function tenants() {
+export function tenants(limit = 40, offset = 0) {
   const rows = all(`
     SELECT t.*, c.ref AS contract_ref, c.rent, c.end_day, p.title AS property_title
     FROM tenants t
     LEFT JOIN contracts c ON c.tenant_id = t.id AND c.status = 'ساري'
     LEFT JOIN properties p ON p.id = c.property_id
-    ORDER BY t.since DESC LIMIT 40`);
+    ORDER BY t.since DESC LIMIT ? OFFSET ?`, limit, offset);
   rows.total = one('SELECT count(*) AS n FROM tenants').n;
   return rows;
 }
 
 // ---------------------------------------------------------------- contracts
-export function contracts({ status = '' } = {}) {
+export function contracts({ status = '' } = {}, limit = 45, offset = 0) {
   const where = status ? 'WHERE c.status = ?' : '';
   const params = status ? [status] : [];
   const rows = all(`SELECT c.*, p.title AS property_title, p.district, t.name AS tenant_name, a.name AS agent_name
     FROM contracts c JOIN properties p ON p.id = c.property_id
     JOIN tenants t ON t.id = c.tenant_id JOIN agents a ON a.id = c.agent_id
     ${where}
-    ORDER BY c.end_day LIMIT 45`, ...params);
+    ORDER BY c.end_day LIMIT ? OFFSET ?`, ...params, limit, offset);
   rows.total = one(`SELECT count(*) AS n FROM contracts c ${where}`, ...params).n;
   return rows;
 }
@@ -216,12 +216,12 @@ export function contractStats() {
 }
 
 // ---------------------------------------------------------------- commission
-export function commissions() {
+export function commissions(limit = 40, offset = 0) {
   const rows = all(`
     SELECT c.ref, c.commission, c.status, c.start_day, a.name AS agent_name, p.title AS property_title, t.name AS tenant_name
     FROM contracts c JOIN agents a ON a.id = c.agent_id
     JOIN properties p ON p.id = c.property_id JOIN tenants t ON t.id = c.tenant_id
-    ORDER BY c.commission DESC LIMIT 40`);
+    ORDER BY c.commission DESC LIMIT ? OFFSET ?`, limit, offset);
   rows.total = one('SELECT count(*) AS n FROM contracts').n;
   return rows;
 }
@@ -234,14 +234,14 @@ export function commissionStats() {
 }
 
 // ---------------------------------------------------------------- maintenance
-export function maintenance({ status = '' } = {}) {
+export function maintenance({ status = '' } = {}, limit = 45, offset = 0) {
   const where = status ? 'WHERE m.status = ?' : '';
   const params = status ? [status] : [];
   const rows = all(`SELECT m.*, p.title AS property_title, p.district, t.name AS tenant_name
     FROM maintenance m JOIN properties p ON p.id = m.property_id
     LEFT JOIN tenants t ON t.id = m.tenant_id
     ${where}
-    ORDER BY CASE m.priority WHEN 'عاجل' THEN 0 WHEN 'مهم' THEN 1 ELSE 2 END, m.opened_at DESC LIMIT 45`, ...params);
+    ORDER BY CASE m.priority WHEN 'عاجل' THEN 0 WHEN 'مهم' THEN 1 ELSE 2 END, m.opened_at DESC LIMIT ? OFFSET ?`, ...params, limit, offset);
   rows.total = one(`SELECT count(*) AS n FROM maintenance m ${where}`, ...params).n;
   return rows;
 }
