@@ -154,10 +154,10 @@ export function listingsPage({ user, rows, stats, opts, filters, flash, error = 
     <div class="card-head"><h3>فلترة الوحدات · ${esc(totalTitle(rows, { one: 'وحدة', two: 'وحدتان', few: 'وحدات', many: 'وحدة', enOne: 'unit', enMany: 'units' }))}</h3><span class="muted">${esc(resultCount(rows, page, pageSize))}</span></div>
     <form class="filter-bar" method="get" action="/app/listings">
       <input name="q" value="${esc(filters.q)}" placeholder="ابحث بالاسم أو الكود أو المنطقة" />
-      <select name="kind"><option value="">كل الأنواع</option>${opts.kinds.map((k) => `<option${filters.kind === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select>
-      <select name="purpose"><option value="">إيجار وبيع</option><option${filters.purpose === 'إيجار' ? ' selected' : ''}>إيجار</option><option${filters.purpose === 'بيع' ? ' selected' : ''}>بيع</option></select>
-      <select name="city"><option value="">كل المدن</option>${opts.cities.map((c) => `<option${filters.city === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
-      <select name="status"><option value="">كل الحالات</option>${opts.statuses.map((s) => `<option${filters.status === s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>
+      <select name="kind"><option value="">كل الأنواع</option>${opts.kinds.map((k) => `<option value="${esc(k)}"${filters.kind === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select>
+      <select name="purpose"><option value="">إيجار وبيع</option><option value="إيجار"${filters.purpose === 'إيجار' ? ' selected' : ''}>إيجار</option><option value="بيع"${filters.purpose === 'بيع' ? ' selected' : ''}>بيع</option></select>
+      <select name="city"><option value="">كل المدن</option>${opts.cities.map((c) => `<option value="${esc(c)}"${filters.city === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <select name="status"><option value="">كل الحالات</option>${opts.statuses.map((s) => `<option value="${esc(s)}"${filters.status === s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>
       <button class="btn btn-sm" type="submit">تطبيق</button>
     </form>
   </div>
@@ -183,14 +183,14 @@ export function listingsPage({ user, rows, stats, opts, filters, flash, error = 
   return adminShell({ user, title: 'العقارات', active: '/app/listings', content, flash, error });
 }
 
-export function searchPage({ user, rows, stats, opts, filters, flash, page = 1, pageSize = 40 }) {
+export function searchPage({ user, rows, stats, opts, filters, flash, page = 1, pageSize = 40, error = '' }) {
   const content = `
   <div class="card">
     <div class="card-head"><h3>بحث سريع · ${esc(totalTitle(rows, { one: 'وحدة', two: 'وحدتان', few: 'وحدات', many: 'وحدة', enOne: 'unit', enMany: 'units' }))}</h3><span class="muted">${esc(resultCount(rows, page, pageSize))}</span></div>
     <form class="filter-bar" method="get" action="/app/search">
       <input name="q" value="${esc(filters.q)}" placeholder="اسم الوحدة، الكود، أو المنطقة" />
-      <select name="kind"><option value="">كل الأنواع</option>${opts.kinds.map((k) => `<option${filters.kind === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select>
-      <select name="city"><option value="">كل المدن</option>${opts.cities.map((c) => `<option${filters.city === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <select name="kind"><option value="">كل الأنواع</option>${opts.kinds.map((k) => `<option value="${esc(k)}"${filters.kind === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select>
+      <select name="city"><option value="">كل المدن</option>${opts.cities.map((c) => `<option value="${esc(c)}"${filters.city === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
       <button class="btn btn-sm" type="submit">ابحث</button>
     </form>
   </div>
@@ -221,10 +221,10 @@ export function searchPage({ user, rows, stats, opts, filters, flash, page = 1, 
     ${pager({ page, pageSize, total: rows.total || rows.length, filters, base: '/app/search' })}
   </div>`;
 
-  return adminShell({ user, title: 'البحث', active: '/app/search', content, flash });
+  return adminShell({ user, title: 'البحث', active: '/app/search', content, flash, error });
 }
 
-export function leadsPage({ user, rows, stats, stage, flash, page = 1, pageSize = 40 }) {
+export function leadsPage({ user, rows, stats, stage, flash, page = 1, pageSize = 40, error = '' }) {
   const stages = ['جديد', 'تم التواصل', 'معاينة', 'عقد', 'مفقود'];
   const content = `
   <div class="kpi-grid four">
@@ -273,7 +273,7 @@ export function leadsPage({ user, rows, stats, stage, flash, page = 1, pageSize 
     ${pager({ page, pageSize, total: rows.total || rows.length, filters: {}, base: '/app/leads' })}
   </div>`;
 
-  return adminShell({ user, title: 'العملاء المحتملون', active: '/app/leads', content, flash });
+  return adminShell({ user, title: 'العملاء المحتملون', active: '/app/leads', content, flash, error });
 }
 
 export function appointmentsPage({ user, days, rows, day, flash }) {
@@ -347,7 +347,7 @@ export function ownersPage({ user, rows, kpis, flash, page = 1, pageSize = 40 })
   return adminShell({ user, title: 'الملاك', active: '/app/owners', content, flash });
 }
 
-export function tenantsPage({ user, rows, stats, flash, page = 1, pageSize = 40 }) {
+export function tenantsPage({ user, rows, stats, flash, page = 1, pageSize = 40, error = '' }) {
   const content = `
   <div class="kpi-grid">
     ${kpi('مستأجرين', num(stats.total), `${num(stats.active)} نشط`)}
@@ -381,7 +381,7 @@ export function tenantsPage({ user, rows, stats, flash, page = 1, pageSize = 40 
     ${pager({ page, pageSize, total: rows.total || rows.length, filters: {}, base: '/app/tenants' })}
   </div>`;
 
-  return adminShell({ user, title: 'المستأجرون', active: '/app/tenants', content, flash });
+  return adminShell({ user, title: 'المستأجرون', active: '/app/tenants', content, flash, error });
 }
 
 export function contractsPage({ user, rows, stats, status, flash, error = '', page = 1, pageSize = 45 }) {
@@ -433,7 +433,7 @@ export function contractsPage({ user, rows, stats, status, flash, error = '', pa
   return adminShell({ user, title: 'العقود', active: '/app/contracts', content, flash, error });
 }
 
-export function commissionPage({ user, rows, byAgent, flash, page = 1, pageSize = 40 }) {
+export function commissionPage({ user, rows, byAgent, flash, page = 1, pageSize = 40, error = '' }) {
   const max = Math.max(...byAgent.map((a) => a.total), 1);
   const content = `
   <div class="kpi-grid">
@@ -483,10 +483,10 @@ export function commissionPage({ user, rows, byAgent, flash, page = 1, pageSize 
     ${pager({ page, pageSize, total: rows.total || rows.length, filters: {}, base: '/app/commission' })}
   </div>`;
 
-  return adminShell({ user, title: 'العمولة', active: '/app/commission', content, flash });
+  return adminShell({ user, title: 'العمولة', active: '/app/commission', content, flash, error });
 }
 
-export function maintenancePage({ user, rows, stats, status, flash, page = 1, pageSize = 45 }) {
+export function maintenancePage({ user, rows, stats, status, flash, page = 1, pageSize = 45, error = '' }) {
   const content = `
   <div class="kpi-grid four">
     ${kpi('طلبات الصيانة', num(stats.total), `${num(stats.open)} مفتوح`)}
@@ -530,7 +530,7 @@ export function maintenancePage({ user, rows, stats, status, flash, page = 1, pa
     ${pager({ page, pageSize, total: rows.total || rows.length, filters: {}, base: '/app/maintenance' })}
   </div>`;
 
-  return adminShell({ user, title: 'الصيانة', active: '/app/maintenance', content, flash });
+  return adminShell({ user, title: 'الصيانة', active: '/app/maintenance', content, flash, error });
 }
 
 export function reportsPage({ user, data, kpis, flash }) {

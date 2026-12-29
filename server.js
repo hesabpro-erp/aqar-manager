@@ -154,6 +154,15 @@ function landingPayload() {
   };
 }
 
+// An unknown filter value gets a sentence, not a silent empty list: the reader
+// has to know the value is not one this list has, not that nothing matched.
+function unknownFilter(value, allowed) {
+  if (!value || allowed.includes(value)) return '';
+  return getLang() === 'en'
+    ? `"${value}" is not a value this list has, so nothing is shown.`
+    : `«${value}» مش قيمة موجودة في القايمة، عشان كده مفيش نتائج.`;
+}
+
 async function handleRequest(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   let pathname;
@@ -375,16 +384,18 @@ async function handleRequest(req, res) {
         let fetched = q.listings({ ...filters, limit: pageSize, offset: (page - 1) * pageSize });
         const lastPage = Math.max(1, Math.ceil((fetched.total || 0) / pageSize));
         if (page > lastPage) { page = lastPage; fetched = q.listings({ ...filters, limit: pageSize, offset: (page - 1) * pageSize }); }
+        const opts = q.filterOptions();
+        const badFilter = unknownFilter(filters.kind, opts.kinds) || unknownFilter(filters.city, opts.cities) || unknownFilter(filters.status, opts.statuses) || unknownFilter(filters.purpose, ['إيجار', 'بيع']);
         sendHtml(
           res,
           admin.listingsPage({
             user,
             rows: fetched,
             stats: q.listingStats(),
-            opts: q.filterOptions(),
+            opts,
             filters,
             flash: msg,
-            error: err,
+            error: err || badFilter,
             page,
             pageSize,
           })
@@ -405,7 +416,7 @@ async function handleRequest(req, res) {
         if (page > lastPage) { page = lastPage; searchRows = q.listings({ ...filters, limit: pageSize, offset: (page - 1) * pageSize }); }
         sendHtml(
           res,
-          admin.searchPage({ user, rows: searchRows, page, pageSize, stats: q.listingStats(), opts: q.filterOptions(), filters, flash: msg })
+          admin.searchPage({ user, rows: searchRows, page, pageSize, stats: q.listingStats(), opts: q.filterOptions(), filters, flash: msg, error: unknownFilter(filters.kind, q.filterOptions().kinds) || unknownFilter(filters.city, q.filterOptions().cities) })
         );
         return;
       }
@@ -417,7 +428,7 @@ async function handleRequest(req, res) {
         let rows = q.leads({ stage }, pageSize, (page - 1) * pageSize);
         const lastPage = Math.max(1, Math.ceil((rows.total || 0) / pageSize));
         if (page > lastPage) { page = lastPage; rows = q.leads({ stage }, pageSize, (page - 1) * pageSize); }
-        sendHtml(res, admin.leadsPage({ user, rows, page, pageSize, stats: q.leadStats(), stage, flash: msg }));
+        sendHtml(res, admin.leadsPage({ user, rows, page, pageSize, stats: q.leadStats(), stage, flash: msg, error: unknownFilter(stage, Object.keys(q.leadStats().map)) }));
         return;
       }
 
@@ -462,7 +473,7 @@ async function handleRequest(req, res) {
         let rows = q.contracts({ status }, pageSize, (page - 1) * pageSize);
         const lastPage = Math.max(1, Math.ceil((rows.total || 0) / pageSize));
         if (page > lastPage) { page = lastPage; rows = q.contracts({ status }, pageSize, (page - 1) * pageSize); }
-        sendHtml(res, admin.contractsPage({ user, rows, page, pageSize, stats: q.contractStats(), status, flash: msg }));
+        sendHtml(res, admin.contractsPage({ user, rows, page, pageSize, stats: q.contractStats(), status, flash: msg, error: unknownFilter(status, ['ساري', 'منتهي']) }));
         return;
       }
 
@@ -483,7 +494,7 @@ async function handleRequest(req, res) {
         let rows = q.maintenance({ status }, pageSize, (page - 1) * pageSize);
         const lastPage = Math.max(1, Math.ceil((rows.total || 0) / pageSize));
         if (page > lastPage) { page = lastPage; rows = q.maintenance({ status }, pageSize, (page - 1) * pageSize); }
-        sendHtml(res, admin.maintenancePage({ user, rows, page, pageSize, stats: q.maintenanceStats(), status, flash: msg }));
+        sendHtml(res, admin.maintenancePage({ user, rows, page, pageSize, stats: q.maintenanceStats(), status, flash: msg, error: unknownFilter(status, ['مفتوح', 'جاري', 'منجز']) }));
         return;
       }
 
