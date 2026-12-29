@@ -228,6 +228,52 @@ export const DICT = {
   "حسابات الدخول": "Sign-in accounts",
   "اضغط لتعبئة البيانات": "Click to fill the form",
   "رجوع للصفحة الرئيسية": "Back to the home page",
+  "تأكيد الحذف": "Confirm delete",
+  "هل أنت متأكد من": "Are you sure you want to delete",
+  "هل أنت متأكد من حذف": "Delete",
+  "؟": "?",
+  "هذا الإجراء لا يمكن التراجع عنه.": "This action cannot be undone.",
+  "تأكيد": "Confirm",
+  "أنت": "You",
+  "حساب": {
+  "one": "account",
+  "other": "accounts"
+  },
+  "المسمى الوظيفي": "Job title",
+  "يدخل النظام فوراً": "Signs in immediately",
+  "إضافة حساب": "Add account",
+  "إضافة الحساب": "Add account",
+  "حذف الحساب": "Delete account",
+  "لا يمكنك حذف حسابك الحالي": "You cannot delete the account you are signed in with",
+  "لا يمكن حذف آخر مدير في النظام": "The last remaining administrator cannot be deleted",
+  "لا يمكن حذف الحساب المسجل به الآن، ولا آخر مدير في النظام.": "You cannot delete the account you are signed in with, or the last administrator.",
+  "البريد مستخدم بالفعل": "That email is already in use",
+  "كلمة المرور قصيرة": "Password is too short",
+  "الاسم والبريد الإلكتروني مطلوبين": "Name and email are required",
+  "كلمة المرور لازم 6 حروف على الأقل": "Password must be at least 6 characters",
+  "تمت إضافة الحساب": "Account added",
+  "تم حذف الحساب": "Account deleted",
+  "الحساب غير موجود": "Account not found",
+  "اسم الموظف": "Staff name",
+  "اسم الموظف ": "Staff name",
+  "مدير": "Admin",
+  "أنت ": "You",
+  "الحساب": "Account",
+  "لا يمكن": "You cannot",
+  "رجوع للقائمة": "Back to list",
+  "للقائمة": "to the list",
+  "صورة": "Image",
+  "جدول": "Table",
+  "تحدث معنا": "Talk to us",
+  "رقم": "number",
+  "الشهر": "month",
+  "في": "in",
+  "من": "From",
+  "عرض": "View",
+  "حلها": "resolved",
+  "الموظف المسؤول": "Assigned agent",
+  "دلوقتي": "now",
+  "منذ": "since",
   "هدى الشرقاوي": "Hoda El Sharkawy",
   "أحمد فتحي": "Ahmed Fathy",
   "منى خالد": "Mona Khaled",
@@ -341,7 +387,6 @@ export const DICT = {
   "الأداء خلال 14 يوم": "Last 14 days",
   "آخر النشاط": "Recent activity",
   "كل العقارات": "All listings",
-  "عرض": "View",
   "معاينات قادمة": "Upcoming viewings",
   "إجمالي الوحدات": "Total units",
   "مشاهدات": "Views",
@@ -405,7 +450,6 @@ export const DICT = {
   "ج متأخرات": "EGP overdue",
   "ج": "EGP",
   "ج/شهر": "EGP/mo",
-  "من": "From",
   "إلى": "To",
   "إعدادات المكتب": "Office settings",
   "اسم المكتب": "Office name",
@@ -544,46 +588,24 @@ export const DICT = {
   "تم حذف الوحدة": "Unit deleted",
   "إضافة موظف": "Add staff member",
   "موظف جديد": "New staff member",
-  "حذف الحساب": "Delete account",
-  "تمت إضافة الحساب": "Account added",
-  "تم حذف الحساب": "Account deleted",
-  "لا يمكنك حذف حسابك الحالي": "You cannot delete the account you are signed in with",
-  "لا يمكن حذف آخر مدير في النظام": "The last remaining administrator cannot be deleted",
-  "البريد مستخدم بالفعل": "That email is already in use",
-  "كلمة المرور قصيرة": "Password is too short",
-  "تأكيد الحذف": "Confirm delete",
   "هل أنت متأكد؟": "Are you sure?",
-  "هذا الإجراء لا يمكن التراجع عنه.": "This action cannot be undone.",
-  "تأكيد": "Confirm",
   "أضف": "Add",
   "أضف وحدة": "Add unit",
   "أضف حساب": "Add account",
-  "إضافة حساب": "Add account",
   "الشرقاوي": "El Sharkawy",
-  "حساب": {
-  "one": "account",
-  "other": "accounts"
-  },
+  "شهر.": "month.",
+  "كل الحقوق محفوظة.": "All rights reserved.",
   "التالي": "Next",
   "السابق": "Previous",
   "صفحة": "Page",
   "كل الحقوق محفوظة": "All rights reserved",
   "وحدات": "units",
   "عنوان الوحدة": "Unit title",
-  "رجوع للقائمة": "Back to list",
   "محافظة": "governorates",
-  "؟": "?",
-  "هل أنت متأكد من حذف": "Delete",
   "آخر": "Last",
-  "أنت": "You",
-  "اسم الموظف": "Staff name",
   "ج.م": "EGP",
-  "مدير": "Admin",
   "مدير النظام": "System administrator",
   "وعميل": "and a client",
-  "المسمى الوظيفي": "Job title",
-  "يدخل النظام فوراً": "Signs in immediately",
-  "لا يمكن حذف الحساب المسجل به الآن، ولا آخر مدير في النظام.": "You cannot delete the account you are signed in with, or the last administrator.",
   "لازم تعبي الحقول المطلوبة: العنوان، النوع، الغرض، المدينة، الحي، والمساحة": "Fill the required fields: title, type, purpose, city, district and area",
   "لازم تختار الوحدة والمستأجر وتكتب التواريخ والإيجار": "Pick the unit and tenant, and enter the dates and rent",
   "أول فاتورة إيجار بتتعمل تلقائياً مع العقد.": "The first rent invoice is created automatically with the contract.",
@@ -594,10 +616,8 @@ export const DICT = {
   "تاريخ النهاية": "End date",
   "التأمين": "Deposit",
   "النظام بيشتغل على الكمبيوتر والموبايل، وبيتفصل على مكتبك بكل صلاحياتك.": "It runs on desktop and mobile, set up for your office with your own permissions.",
-  "تحدث معنا": "Talk to us",
   "الموقع": "Location",
   "تاريخ": "Date",
-  "الحساب": "Account",
   "المكاتب": "Offices",
   "تسليم وحدة": "Unit handover",
   "توقيع عقد": "Contract signing"
@@ -625,10 +645,17 @@ const AR = /[\u0600-\u06FF]/;
 const AR_RUN = /[\u0600-\u06FF](?:[\u0600-\u06FF\u060C\u061B\u061F\u0640]|[ \t](?=[\u0600-\u06FF]))*/g;
 const NUM_WORDS = /^([\d\u0660-\u0669][\d,.\u0660-\u0669]*)\s*([\u0600-\u06FF][\u0600-\u06FF\s\u060C]*)$/;
 
-const ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'content'];
+const ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'content', 'data-name'];
 
 // Per-app phrase patterns for generated text such as "شقة 140م في المعادي".
 const PATTERNS = ([["^(شقة|فيلا|دوبلكس|مكتب|محل تجاري)\\s+(\\d+)\\s*م\\s+في\\s+(.+)$", "{2} m² {1} in {3}"], ["^(شقة|فيلا|دوبلكس|مكتب|محل تجاري)\\s+(\\d+)\\s*م$", "{2} m² {1}"]] || []).map(([src, out]) => [new RegExp(src), out]);
+
+function translateRunWords(run) {
+  return run
+    .split(/\s+/)
+    .map((w) => resolve(DICT.en[w]) || w)
+    .join(' ');
+}
 
 function applyPattern(core) {
   for (const [re, out] of PATTERNS) {
@@ -636,40 +663,14 @@ function applyPattern(core) {
     if (!m) continue;
     return out.replace(/\{(\d)\}/g, (_, i) => {
       const part = m[Number(i)] || '';
-      return AR.test(part) ? translateRun(part) : part;
+      return AR.test(part) ? (DICT.en[part] || translateRunWords(part)) : part;
     });
   }
   return null;
 }
 
-function translateRun(run) {
-  // longest phrase first: try up to 7 words
-  const lead = (run.match(/^\s*/) || [''])[0];
-  const tail = (run.match(/\s*$/) || [''])[0];
-  const words = run.trim().split(/\s+/).filter((w) => w !== '');
-  const out = [];
-  let i = 0;
-  while (i < words.length) {
-    let matched = false;
-    for (let n = Math.min(7, words.length - i); n >= 1; n--) {
-      const phrase = words.slice(i, i + n).join(' ');
-      const hit = resolve(DICT.en[phrase]);
-      if (hit != null) {
-        out.push(hit);
-        i += n;
-        matched = true;
-        break;
-      }
-    }
-    if (!matched) {
-      if (!/^[\s·،.:()\-—]+$/.test(words[i])) MISSING.add(words[i]);
-      out.push(words[i]);
-      i += 1;
-    }
-  }
-  return lead + out.join(' ') + tail;
-}
-
+// Greedy longest-phrase matching over the words of a text node, so a whole
+// sentence in the dictionary wins over its individual words.
 function translateText(text) {
   if (!AR.test(text)) return text;
   const lead = (text.match(/^\s*/) || [''])[0];
@@ -680,19 +681,66 @@ function translateText(text) {
   const whole = resolve(DICT.en[core]);
   if (whole != null) return lead + whole + tail;
 
-  // "12 وحدة" -> "12 units"
-  const nw = core.match(NUM_WORDS);
-  if (nw) {
-    const count = Number(nw[1].replace(/[,٬]/g, '').replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)));
-    const word = nw[2].trim();
-    const hit = resolve(DICT.en[word], count);
-    if (hit != null) return lead + `${nw[1]} ${hit}` + tail;
-  }
-
   const patterned = applyPattern(core);
   if (patterned) return lead + patterned + tail;
 
-  return lead + core.replace(AR_RUN, (run) => translateRun(run)) + tail;
+  const words = core.split(/\s+/);
+  const out = [];
+  let i = 0;
+  let unmatched = 0;
+  while (i < words.length) {
+    const word = words[i];
+    // "12 وحدة" -> "12 units"
+    if (/^[\d,]+$/.test(word) && i + 1 < words.length && DICT.en[words[i + 1]] && typeof DICT.en[words[i + 1]] === 'object') {
+      const next = resolve(DICT.en[words[i + 1]], Number(word.replace(/,/g, '')));
+      if (next != null) {
+        out.push(`${word} ${next}`);
+        i += 2;
+        continue;
+      }
+    }
+    // "156م" / "156م²" -> "156 m²"
+    const area = word.match(/^([\d,.]+)\s*(م²|م)$/);
+    if (area) {
+      out.push(`${area[1]} m²`);
+      i += 1;
+      continue;
+    }
+    let matched = false;
+    for (let n = Math.min(16, words.length - i); n >= 1; n--) {
+      const phrase = words.slice(i, i + n).join(' ');
+      const hit = resolve(DICT.en[phrase]);
+      if (hit != null) {
+        out.push(hit);
+        i += n;
+        matched = true;
+        break;
+      }
+      // tolerate a trailing full stop or comma on the last word
+      const bare = phrase.replace(/[.،:]$/, '');
+      if (bare !== phrase) {
+        const hitBare = resolve(DICT.en[bare]);
+        if (hitBare != null) {
+          out.push(hitBare + phrase.slice(bare.length));
+          i += n;
+          matched = true;
+          break;
+        }
+      }
+    }
+    if (!matched) {
+      if (AR.test(word)) {
+        MISSING.add(word);
+        unmatched += 1;
+      }
+      out.push(word);
+      i += 1;
+    }
+  }
+  // A sentence we only partly recognise reads worse than one left alone, and
+  // the audit catches it, so keep the source text instead of a half mix.
+  if (unmatched > 0 && words.length > 3) return text;
+  return lead + out.join(' ') + tail;
 }
 
 function fixTag(tag) {
