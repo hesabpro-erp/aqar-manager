@@ -2810,7 +2810,7 @@ dialog.modal form {
   .topbar .bell-btn {
     display: none;
   }
-  .user-chip span:last-child {
+  .user-chip .user-name {
     display: none;
   }
   .user-chip {
@@ -2826,6 +2826,9 @@ dialog.modal form {
   .kpi-grid.four {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
+  }
+  .kpi-grid > .kpi:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
   .grid-2 {
     grid-template-columns: 1fr;
@@ -2967,5 +2970,31 @@ dialog.modal form {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 2px 8px;
+}
+.pager .btn {
+  min-width: 96px;
+}
+
+@media (max-width: 560px) {
+  .activity-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 10px;
+    align-items: center;
+  }
+  .activity-row .name {
+    grid-column: 1 / -1;
+  }
+  .activity-row .qty {
+    font-size: 13px;
   }
 }

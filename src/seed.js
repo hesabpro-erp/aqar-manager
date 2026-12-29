@@ -33,11 +33,7 @@ const LAST = ['عبد الرحمن', 'السيد', 'فؤاد', 'شاكر', 'ال
 const person = () => `${pick(FIRST)} ${pick(LAST)}`;
 const phone = () => `01${pick(['0', '1', '2'])} ${between(200, 999)} ${between(1000, 9999)}`.replace(/(\d{4})$/, (m) => m);
 
-const LISTING_PHOTOS = [
-  '/img/listing-1.jpg', '/img/listing-2.jpg', '/img/listing-3.jpg', '/img/listing-4.jpg',
-  '/img/listing-5.jpg', '/img/listing-6.jpg', '/img/listing-7.jpg', '/img/listing-8.jpg',
-  '/img/listing-9.jpg', '/img/listing-10.jpg',
-];
+const LISTING_PHOTOS = Array.from({ length: 18 }, (_, i) => `/img/listing-${i + 1}.jpg`);
 const PEOPLE = ['/img/p-1.jpg', '/img/p-2.jpg', '/img/p-3.jpg', '/img/p-4.jpg', '/img/p-5.jpg', '/img/p-6.jpg', '/img/p-7.jpg', '/img/p-8.jpg'];
 
 const KINDS = [
@@ -145,7 +141,7 @@ export function seed() {
         owner_id: ownerIds[i % ownerIds.length],
         agent_id: agentIds[i % agentIds.length],
         status: 'متاحة',
-        photo: LISTING_PHOTOS[[0, 3, 8, 5][i]],
+        photo: LISTING_PHOTOS[i % LISTING_PHOTOS.length],
         listed_at: day(-between(4, 18)),
       },
       i
@@ -176,7 +172,7 @@ export function seed() {
         rent: purpose === 'إيجار' ? rent : 0,
         price: purpose === 'بيع' ? price : 0,
         status,
-        photo: LISTING_PHOTOS[(k.photo + Math.floor(rnd() * 3)) % LISTING_PHOTOS.length],
+        photo: LISTING_PHOTOS[i % LISTING_PHOTOS.length],
         views: between(18, 300),
         listed_at: day(-between(1, 160)),
       },

@@ -64,7 +64,7 @@ export function featuredListings(limit = 4) {
   ).map((r) => ({ ...r, priceLabel: priceLabel(r) }));
 }
 
-export function listings({ q = '', kind = '', purpose = '', city = '', status = '', limit = 60 } = {}) {
+export function listings({ q = '', kind = '', purpose = '', city = '', status = '', limit = 18, offset = 0 } = {}) {
   const where = [];
   const params = [];
   if (q) {
@@ -78,8 +78,8 @@ export function listings({ q = '', kind = '', purpose = '', city = '', status = 
   const sql = `SELECT p.*, o.name AS owner_name, a.name AS agent_name
     FROM properties p JOIN owners o ON o.id = p.owner_id JOIN agents a ON a.id = p.agent_id
     ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
-    ORDER BY p.listed_at DESC, p.id DESC LIMIT ?`;
-  return all(sql, ...params, limit).map((r) => ({ ...r, priceLabel: priceLabel(r) }));
+    ORDER BY p.id DESC LIMIT ? OFFSET ?`;
+  return all(sql, ...params, limit, offset).map((r) => ({ ...r, priceLabel: priceLabel(r) }));
 }
 
 export function listingStats() {
@@ -308,7 +308,7 @@ export function formOptions() {
     kinds: ['شقة', 'فيلا', 'دوبلكس', 'مكتب', 'محل تجاري'],
     purposes: ['إيجار', 'بيع'],
     statuses: ['متاحة', 'مؤجرة', 'محجوزة', 'تحت الصيانة'],
-    photos: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/img/listing-${n}.jpg`),
+    photos: Array.from({ length: 18 }, (_, i) => `/img/listing-${i + 1}.jpg`),
   };
 }
 
@@ -319,6 +319,7 @@ export function nextCode(prefix, table, column) {
 
 export function createProperty(d) {
   const code = nextCode('AQ', 'properties', 'code');
+  const seq = one('SELECT count(*) AS n FROM properties').n;
   run(
     `INSERT INTO properties (code, title, kind, purpose, area, rooms, baths, city, district, address, owner_id, agent_id, rent, price, status, photo, views, listed_at, note)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
@@ -337,7 +338,7 @@ export function createProperty(d) {
     d.rent,
     d.price,
     d.status,
-    d.photo,
+    d.photo || `/img/listing-${(seq % 18) + 1}.jpg`,
     todayIso(),
     d.note || ''
   );

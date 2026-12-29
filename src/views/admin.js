@@ -92,7 +92,13 @@ export function dashboardPage({ user, kpis, series, featured, upcoming, flash })
   return adminShell({ user, title: 'لوحة التحكم', active: '/app', content, flash });
 }
 
-export function listingsPage({ user, rows, stats, opts, filters, flash, error = '' }) {
+export function listingsPage({ user, rows, stats, opts, filters, flash, error = '', page = 1, hasNext = false }) {
+  const pagerHref = (n) => {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(filters)) if (v) params.set(k, v);
+    params.set('page', String(n));
+    return `/app/listings?${params.toString()}`;
+  };
   const content = `
   <div class="page-actions">
     <a class="btn btn-sm" href="/app/listings/new">${icon('plus', 16)} إضافة وحدة</a>
@@ -130,6 +136,12 @@ export function listingsPage({ user, rows, stats, opts, filters, flash, error = 
     </article>`
       )
       .join('')}
+  </div>
+
+  <div class="pager">
+    ${page > 1 ? `<a class="btn btn-sm btn-outline" href="${pagerHref(page - 1)}">السابق</a>` : '<span></span>'}
+    <span class="muted">صفحة ${esc(num(page))}</span>
+    ${hasNext ? `<a class="btn btn-sm btn-outline" href="${pagerHref(page + 1)}">التالي</a>` : '<span></span>'}
   </div>`;
 
   return adminShell({ user, title: 'العقارات', active: '/app/listings', content, flash, error });

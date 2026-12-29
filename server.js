@@ -318,6 +318,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (pathname === '/app/listings') {
+        const page = Math.max(1, Number(url.searchParams.get('page') || 1));
         const filters = {
           q: url.searchParams.get('q') || '',
           kind: url.searchParams.get('kind') || '',
@@ -325,16 +326,19 @@ const server = http.createServer(async (req, res) => {
           city: url.searchParams.get('city') || '',
           status: url.searchParams.get('status') || '',
         };
+        const fetched = q.listings({ ...filters, limit: 19, offset: (page - 1) * 18 });
         sendHtml(
           res,
           admin.listingsPage({
             user,
-            rows: q.listings(filters),
+            rows: fetched.slice(0, 18),
             stats: q.listingStats(),
             opts: q.filterOptions(),
             filters,
             flash: msg,
             error: err,
+            page,
+            hasNext: fetched.length > 18,
           })
         );
         return;
