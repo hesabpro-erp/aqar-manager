@@ -274,6 +274,14 @@ async function handleRequest(req, res) {
         const body = await readBody(req);
         const values = Object.fromEntries(body.entries());
         const opts = q.formOptions();
+        const propertyOk = values.property_id && one('SELECT id FROM properties WHERE id = ?', Number(values.property_id));
+        const tenantOk = values.tenant_id && one('SELECT id FROM tenants WHERE id = ?', Number(values.tenant_id));
+        if (values.property_id && !propertyOk) {
+          return sendHtml(res, admin.contractFormPage({ user, opts, values, error: 'الوحدة غير موجودة، اختار وحدة من القائمة' }), 400);
+        }
+        if (values.tenant_id && !tenantOk) {
+          return sendHtml(res, admin.contractFormPage({ user, opts, values, error: 'المستأجر غير موجود، اختار مستأجر من القائمة' }), 400);
+        }
         if (!values.property_id || !values.tenant_id || !values.start_day || !values.end_day || !Number(values.rent)) {
           return sendHtml(res, admin.contractFormPage({ user, opts, values, error: 'لازم تختار الوحدة والمستأجر وتكتب التواريخ والإيجار' }), 400);
         }
@@ -558,8 +566,8 @@ async function handleRequest(req, res) {
 
     sendHtml(res, notFoundPage(), 404);
   } catch (e) {
-    console.error(e);
-    sendHtml(res, '<p>حدث خطأ غير متوقع</p>', 500);
+    console.error('[error]', req.method, req.url, e && e.message);
+    if (!res.headersSent) sendHtml(res, errorPage(), 500);
   }
 }
 
