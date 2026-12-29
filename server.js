@@ -371,19 +371,19 @@ async function handleRequest(req, res) {
           city: url.searchParams.get('city') || '',
           status: url.searchParams.get('status') || '',
         };
-        const fetched = q.listings({ ...filters, limit: 19, offset: (page - 1) * 18 });
+        const fetched = q.listings({ ...filters, limit: 18, offset: (page - 1) * 18 });
         sendHtml(
           res,
           admin.listingsPage({
             user,
-            rows: fetched.slice(0, 18),
+            rows: fetched,
             stats: q.listingStats(),
             opts: q.filterOptions(),
             filters,
             flash: msg,
             error: err,
             page,
-            hasNext: fetched.length > 18,
+            hasNext: page * 18 < (fetched.total || 0),
           })
         );
         return;

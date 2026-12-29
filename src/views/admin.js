@@ -1,5 +1,6 @@
 import { adminShell, esc, icon } from './layout.js';
 import { money, num, arDate, arWeekday, arDayMonth, todayIso } from '../format.js';
+import { isEn } from '../i18n.js';
 
 const GREEN = ['مدفوع', 'ساري', 'منجز', 'نشط', 'متاحة', 'تم', 'عقد'];
 const AMBER = ['مستحق', 'قيد التجديد', 'مجدول', 'محجوزة', 'جاري', 'معاينة', 'تم التواصل'];
@@ -113,7 +114,9 @@ export function listingsPage({ user, rows, stats, opts, filters, flash, error = 
   </div>
 
   <div class="card">
-    <div class="card-head"><h3>فلترة الوحدات</h3><span class="muted">${esc(num(rows.length))} نتيجة</span></div>
+    <div class="card-head"><h3>فلترة الوحدات</h3><span class="muted">${esc(isEn()
+        ? `${num(rows.total == null ? rows.length : rows.total)} results${page > 1 ? ` · page ${num(page)}` : ''}`
+        : `${num(rows.total == null ? rows.length : rows.total)} نتيجة${page > 1 ? ` · صفحة ${num(page)}` : ''}`)}</span></div>
     <form class="filter-bar" method="get" action="/app/listings">
       <input name="q" value="${esc(filters.q)}" placeholder="ابحث بالاسم أو الكود أو المنطقة" />
       <select name="kind"><option value="">كل الأنواع</option>${opts.kinds.map((k) => `<option${filters.kind === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select>
@@ -152,7 +155,7 @@ export function listingsPage({ user, rows, stats, opts, filters, flash, error = 
 export function searchPage({ user, rows, stats, opts, filters, flash }) {
   const content = `
   <div class="card">
-    <div class="card-head"><h3>بحث سريع</h3><span class="muted">${esc(num(rows.length))} نتيجة من ${esc(num(stats.total))} وحدة</span></div>
+    <div class="card-head"><h3>بحث سريع</h3><span class="muted">${esc(num(rows.total == null ? rows.length : rows.total))} نتيجة من ${esc(num(stats.total))} وحدة</span></div>
     <form class="filter-bar" method="get" action="/app/search">
       <input name="q" value="${esc(filters.q)}" placeholder="اسم الوحدة، الكود، أو المنطقة" />
       <select name="kind"><option value="">كل الأنواع</option>${opts.kinds.map((k) => `<option${filters.kind === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select>
@@ -213,7 +216,9 @@ export function leadsPage({ user, rows, stats, stage, flash }) {
   </div>
 
   <div class="card">
-    <div class="card-head"><h3>${stage ? esc('عملاء: ' + stage) : 'كل العملاء المحتملين'}</h3><span class="muted">${esc(num(rows.length))} عميل</span></div>
+    <div class="card-head"><h3>${stage ? esc('عملاء: ' + stage) : 'كل العملاء المحتملين'}</h3><span class="muted">${esc(isEn()
+        ? `${num(rows.total == null ? rows.length : rows.total)} leads${rows.total != null && rows.length < rows.total ? ` · showing the first ${num(rows.length)}` : ''}`
+        : `${num(rows.total == null ? rows.length : rows.total)} عميل${rows.total != null && rows.length < rows.total ? ` · بتعرض أول ${num(rows.length)}` : ''}`)}</span></div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>العميل</th><th>الهاتف</th><th>المصدر</th><th>الاهتمام</th><th>الميزانية</th><th>المرحلة</th><th>المندوب</th><th>تاريخ</th></tr></thead>
@@ -286,7 +291,7 @@ export function appointmentsPage({ user, days, rows, day, flash }) {
 export function ownersPage({ user, rows, kpis, flash }) {
   const content = `
   <div class="kpi-grid">
-    ${kpi('ملاك', num(rows.length), 'مسجلين في النظام')}
+    ${kpi('ملاك', num(rows.total == null ? rows.length : rows.total), 'مسجلين في النظام')}
     ${kpi('وحدات مُدارة', num(kpis.units), 'لكل الملاك')}
     ${kpi('إيجار شهري', money(kpis.monthly), 'من الوحدات المؤجرة')}
   </div>
@@ -319,7 +324,7 @@ export function tenantsPage({ user, rows, stats, flash }) {
   </div>
 
   <div class="card">
-    <div class="card-head"><h3>قائمة المستأجرين</h3><span class="muted">${esc(num(rows.length))} صف</span></div>
+    <div class="card-head"><h3>قائمة المستأجرين</h3><span class="muted">${esc(num(rows.total == null ? rows.length : rows.total))} صف</span></div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>المستأجر</th><th>الهاتف</th><th>الوظيفة</th><th>الوحدة</th><th>العقد</th><th>الإيجار</th><th>نهاية العقد</th><th>الحالة</th></tr></thead>
@@ -360,7 +365,9 @@ export function contractsPage({ user, rows, stats, status, flash, error = '' }) 
 
   <div class="card">
     <div class="card-head">
-      <h3>العقود</h3>
+      <h3>العقود</h3><span class="muted">${esc(isEn()
+        ? `${num(rows.total == null ? rows.length : rows.total)} contracts${rows.total != null && rows.length < rows.total ? ` · showing the first ${num(rows.length)}` : ''}`
+        : `${num(rows.total == null ? rows.length : rows.total)} عقد${rows.total != null && rows.length < rows.total ? ` · بتعرض أول ${num(rows.length)}` : ''}`)}</span>
       <div class="seg">
         <a class="seg-i ${!status ? 'on' : ''}" href="/app/contracts">الكل</a>
         ${['ساري', 'قيد التجديد', 'منتهي'].map((s) => `<a class="seg-i ${status === s ? 'on' : ''}" href="/app/contracts?status=${encodeURIComponent(s)}">${esc(s)}</a>`).join('')}
@@ -420,7 +427,7 @@ export function commissionPage({ user, rows, byAgent, flash }) {
   </div>
 
   <div class="card">
-    <div class="card-head"><h3>سجل العمولات</h3><span class="muted">${esc(num(rows.length))} صف</span></div>
+    <div class="card-head"><h3>سجل العمولات</h3><span class="muted">${esc(num(rows.total == null ? rows.length : rows.total))} صف</span></div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>العقد</th><th>المندوب</th><th>الوحدة</th><th>المستأجر</th><th>العمولة</th><th>تاريخ البداية</th><th>الحالة</th></tr></thead>
@@ -457,7 +464,9 @@ export function maintenancePage({ user, rows, stats, status, flash }) {
 
   <div class="card">
     <div class="card-head">
-      <h3>طلبات الصيانة</h3>
+      <h3>طلبات الصيانة</h3><span class="muted">${esc(isEn()
+        ? `${num(rows.total == null ? rows.length : rows.total)} requests${rows.total != null && rows.length < rows.total ? ` · showing the first ${num(rows.length)}` : ''}`
+        : `${num(rows.total == null ? rows.length : rows.total)} طلب${rows.total != null && rows.length < rows.total ? ` · بتعرض أول ${num(rows.length)}` : ''}`)}</span>
       <div class="seg">
         <a class="seg-i ${!status ? 'on' : ''}" href="/app/maintenance">الكل</a>
         ${['مفتوح', 'جاري', 'منجز'].map((s) => `<a class="seg-i ${status === s ? 'on' : ''}" href="/app/maintenance?status=${encodeURIComponent(s)}">${esc(s)}</a>`).join('')}

@@ -1,3 +1,5 @@
+import { matchRows } from './match.js';
+import { englishText } from './i18n.js';
 import { all, one, run } from './db.js';
 import { isoDate, arDate, arWeekday, money, num, todayIso } from './format.js';
 
@@ -67,10 +69,6 @@ export function featuredListings(limit = 4) {
 export function listings({ q = '', kind = '', purpose = '', city = '', status = '', limit = 18, offset = 0 } = {}) {
   const where = [];
   const params = [];
-  if (q) {
-    where.push('(p.title LIKE ? OR p.code LIKE ? OR p.district LIKE ?)');
-    params.push(`%${q}%`, `%${q}%`, `%${q}%`);
-  }
   if (kind) { where.push('p.kind = ?'); params.push(kind); }
   if (purpose) { where.push('p.purpose = ?'); params.push(purpose); }
   if (city) { where.push('p.city = ?'); params.push(city); }
@@ -78,8 +76,14 @@ export function listings({ q = '', kind = '', purpose = '', city = '', status = 
   const sql = `SELECT p.*, o.name AS owner_name, a.name AS agent_name
     FROM properties p JOIN owners o ON o.id = p.owner_id JOIN agents a ON a.id = p.agent_id
     ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
-    ORDER BY p.id DESC LIMIT ? OFFSET ?`;
-  return all(sql, ...params, limit, offset).map((r) => ({ ...r, priceLabel: priceLabel(r) }));
+    ORDER BY p.id DESC`;
+  const rows = all(sql, ...params).map((r) => ({ ...r, priceLabel: priceLabel(r) }));
+  // Search matches what the row prints, in either language, and the page reports
+  // the number of matches rather than the number of rows it has room for.
+  const matched = matchRows(rows, q, (v) => englishText(v));
+  const shown = matched.slice(offset, offset + limit);
+  shown.total = matched.length;
+  return shown;
 }
 
 export function listingStats() {
@@ -112,9 +116,10 @@ export function listing(id) {
 
 // ---------------------------------------------------------------- leads
 export function leads({ stage = '' } = {}) {
-  const rows = stage
-    ? all('SELECT l.*, a.name AS agent_name FROM leads l JOIN agents a ON a.id = l.agent_id WHERE l.stage = ? ORDER BY l.created_at DESC LIMIT 40', stage)
-    : all('SELECT l.*, a.name AS agent_name FROM leads l JOIN agents a ON a.id = l.agent_id ORDER BY l.created_at DESC LIMIT 40');
+  const where = stage ? 'WHERE l.stage = ?' : '';
+  const params = stage ? [stage] : [];
+  const rows = all(`SELECT l.*, a.name AS agent_name FROM leads l JOIN agents a ON a.id = l.agent_id ${where} ORDER BY l.created_at DESC LIMIT 40`, ...params);
+  rows.total = one(`SELECT count(*) AS n FROM leads l ${where}`, ...params).n;
   return rows;
 }
 
@@ -167,30 +172,37 @@ export function weekDays() {
 
 // ---------------------------------------------------------------- owners / tenants
 export function owners() {
-  return all(`
+  const rows = all(`
     SELECT o.*, count(p.id) AS units,
       coalesce(sum(CASE WHEN p.status = 'مؤجرة' THEN p.rent ELSE 0 END), 0) AS monthly
     FROM owners o LEFT JOIN properties p ON p.owner_id = o.id
     GROUP BY o.id ORDER BY units DESC LIMIT 40`);
+  rows.total = one('SELECT count(*) AS n FROM owners').n;
+  return rows;
 }
 
 export function tenants() {
-  return all(`
+  const rows = all(`
     SELECT t.*, c.ref AS contract_ref, c.rent, c.end_day, p.title AS property_title
     FROM tenants t
     LEFT JOIN contracts c ON c.tenant_id = t.id AND c.status = 'ساري'
     LEFT JOIN properties p ON p.id = c.property_id
     ORDER BY t.since DESC LIMIT 40`);
+  rows.total = one('SELECT count(*) AS n FROM tenants').n;
+  return rows;
 }
 
 // ---------------------------------------------------------------- contracts
 export function contracts({ status = '' } = {}) {
-  const sql = `SELECT c.*, p.title AS property_title, p.district, t.name AS tenant_name, a.name AS agent_name
+  const where = status ? 'WHERE c.status = ?' : '';
+  const params = status ? [status] : [];
+  const rows = all(`SELECT c.*, p.title AS property_title, p.district, t.name AS tenant_name, a.name AS agent_name
     FROM contracts c JOIN properties p ON p.id = c.property_id
     JOIN tenants t ON t.id = c.tenant_id JOIN agents a ON a.id = c.agent_id
-    ${status ? 'WHERE c.status = ?' : ''}
-    ORDER BY c.end_day LIMIT 45`;
-  return status ? all(sql, status) : all(sql);
+    ${where}
+    ORDER BY c.end_day LIMIT 45`, ...params);
+  rows.total = one(`SELECT count(*) AS n FROM contracts c ${where}`, ...params).n;
+  return rows;
 }
 
 export function contractStats() {
@@ -205,11 +217,13 @@ export function contractStats() {
 
 // ---------------------------------------------------------------- commission
 export function commissions() {
-  return all(`
+  const rows = all(`
     SELECT c.ref, c.commission, c.status, c.start_day, a.name AS agent_name, p.title AS property_title, t.name AS tenant_name
     FROM contracts c JOIN agents a ON a.id = c.agent_id
     JOIN properties p ON p.id = c.property_id JOIN tenants t ON t.id = c.tenant_id
     ORDER BY c.commission DESC LIMIT 40`);
+  rows.total = one('SELECT count(*) AS n FROM contracts').n;
+  return rows;
 }
 
 export function commissionStats() {
@@ -221,12 +235,15 @@ export function commissionStats() {
 
 // ---------------------------------------------------------------- maintenance
 export function maintenance({ status = '' } = {}) {
-  const sql = `SELECT m.*, p.title AS property_title, p.district, t.name AS tenant_name
+  const where = status ? 'WHERE m.status = ?' : '';
+  const params = status ? [status] : [];
+  const rows = all(`SELECT m.*, p.title AS property_title, p.district, t.name AS tenant_name
     FROM maintenance m JOIN properties p ON p.id = m.property_id
     LEFT JOIN tenants t ON t.id = m.tenant_id
-    ${status ? 'WHERE m.status = ?' : ''}
-    ORDER BY CASE m.priority WHEN 'عاجل' THEN 0 WHEN 'مهم' THEN 1 ELSE 2 END, m.opened_at DESC LIMIT 45`;
-  return status ? all(sql, status) : all(sql);
+    ${where}
+    ORDER BY CASE m.priority WHEN 'عاجل' THEN 0 WHEN 'مهم' THEN 1 ELSE 2 END, m.opened_at DESC LIMIT 45`, ...params);
+  rows.total = one(`SELECT count(*) AS n FROM maintenance m ${where}`, ...params).n;
+  return rows;
 }
 
 export function maintenanceStats() {
