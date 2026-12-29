@@ -22,6 +22,9 @@ if (!isSeeded()) {
   console.log('seeded demo database');
 }
 
+// the demo-data footer line is gone from every surface; clean existing databases too
+run("UPDATE settings SET value = 'كل الحقوق محفوظة.' WHERE key = 'footer_note' AND value LIKE '%تجريبية%'"); // footer_note_migrated
+
 const MIME = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -231,7 +234,8 @@ const server = http.createServer(async (req, res) => {
 
       const contractDel = pathname.match(/^\/app\/contracts\/(\d+)\/delete$/);
       if (contractDel && req.method === 'POST') {
-        q.deleteContract(Number(contractDel[1]));
+        const result = q.deleteContract(Number(contractDel[1]));
+        if (result && result.error) return redirect(res, '/app/contracts?err=' + encodeURIComponent(result.error));
         return redirect(res, '/app/contracts?msg=' + encodeURIComponent('تم حذف العقد'));
       }
 

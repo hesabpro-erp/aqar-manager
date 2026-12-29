@@ -72,6 +72,7 @@ body {
   font-family: 'Tajawal', 'Noto Kufi Arabic', system-ui, -apple-system, 'Segoe UI', 'Noto Color Emoji', sans-serif;
   background: var(--bg);
   color: var(--ink);
+  direction: rtl;
   -webkit-font-smoothing: antialiased;
   font-size: 15px;
   line-height: 1.6;
@@ -755,7 +756,7 @@ textarea {
 
 .demo-btn {
   width: 100%;
-  text-align: start;
+  text-align: right;
   background: #f8fafc;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -965,7 +966,7 @@ textarea {
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 18px;
 }
 
@@ -1096,7 +1097,7 @@ table.data {
 }
 
 table.data th {
-  text-align: start;
+  text-align: right;
   font-weight: 500;
   color: var(--muted);
   font-size: 12.5px;
@@ -3021,20 +3022,6 @@ dialog.modal form {
   }
 }
 
-/* money and references stay atomic: the symbol never leaves its number */
-.ref { white-space: nowrap; }
-.kpi .v { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.kpi .v.long { font-size: 21px; }
-td .ref { white-space: nowrap; }
-
-/* money, prices and references stay atomic */
-.price { white-space: nowrap; }
-.ref { white-space: nowrap; }
-td .ref { white-space: nowrap; }
-.kpi .v { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.kpi .v.long { font-size: 21px; }
-
-/* keep the floating phone clear of the hero card beside it */
-@media (min-width: 1024px) {
-  .hero-inner { padding-inline-end: 272px; }
-}
+.mini-axis { display: flex; justify-content: space-between; gap: 8px; }
+.ch-legend { display: flex; gap: 14px; align-items: center; font-size: 12px; color: #64748b; margin-top: 8px; }
+.ch-legend .ch-swatch { width: 10px; height: 10px; border-radius: 3px; background: #0f766e; display: inline-block; margin-inline-end: 6px; }

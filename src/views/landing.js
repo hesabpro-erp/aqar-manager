@@ -6,7 +6,7 @@ function priceText(p) {
     const n = Number(p.price || 0);
     return n >= 1000000 ? `${(n / 1000000).toFixed(n % 1000000 === 0 ? 0 : 1)}M ج` : `${num(n)} ج`;
   }
-  return `${num(p.rent)}\u00A0ج/شهر`;
+  return `${num(p.rent)} ج/شهر`;
 }
 
 function bigChart(series) {
@@ -90,7 +90,7 @@ export function landingPage({ kpis, series, featured, rentals, sales }) {
         <div class="listing-body">
           <h3>${esc(r.title)}</h3>
           <p class="muted">${esc(r.district)} · ${num(r.rooms)} غرف · ${num(r.area)}م</p>
-          <div class="listing-foot"><strong class="price">${esc(priceText(r))}</strong><span class="chip">${esc(r.status)}</span></div>
+          <div class="listing-foot"><strong>${esc(priceText(r))}</strong><span class="chip">${esc(r.status)}</span></div>
         </div>
       </article>`
         )
@@ -111,7 +111,7 @@ export function landingPage({ kpis, series, featured, rentals, sales }) {
         <div class="listing-body">
           <h3>${esc(r.title)}</h3>
           <p class="muted">${esc(r.district)} · ${num(r.area)}م</p>
-          <div class="listing-foot"><strong class="price">${esc(priceText(r))}</strong><span class="chip">${esc(r.status)}</span></div>
+          <div class="listing-foot"><strong>${esc(priceText(r))}</strong><span class="chip">${esc(r.status)}</span></div>
         </div>
       </article>`
         )

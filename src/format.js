@@ -18,14 +18,12 @@ const months = () => (isEn() ? MONTHS_EN : MONTHS_AR);
 const days = () => (isEn() ? DAYS_EN : DAYS_AR);
 const currency = () => (isEn() ? 'EGP' : 'ج.م');
 
-const NBSP = '\u00A0';
-
 export function money(value, cur) {
-  return `${nf.format(Number(value || 0))}${NBSP}${cur || currency()}`;
+  return `${nf.format(Number(value || 0))} ${cur || currency()}`;
 }
 
 export function money2(value, cur) {
-  return `${nf2.format(Number(value || 0))}${NBSP}${cur || currency()}`;
+  return `${nf2.format(Number(value || 0))} ${cur || currency()}`;
 }
 
 export function num(value) {
@@ -58,11 +56,32 @@ export function arDay(input) {
   return days()[new Date(input).getDay()];
 }
 
+export const TZ = 'Africa/Cairo';
+const ZONE_FMT = new Intl.DateTimeFormat('en-GB', {
+  timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short',
+});
+const WEEKDAY = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+export function zoneParts(input) {
+  if (typeof input === 'string') {
+    const m = input.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);
+    const hasZone = /[zZ]$|[+-]\d{2}:?\d{2}$/.test(input);
+    if (m && !hasZone) {
+      const wd = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay();
+      return { y: +m[1], m: +m[2], d: +m[3], h: +(m[4] || 0), min: +(m[5] || 0), wd };
+    }
+  }
+  const d = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(d.getTime())) return null;
+  const p = {};
+  for (const part of ZONE_FMT.formatToParts(d)) if (part.type !== 'literal') p[part.type] = part.value;
+  return { y: Number(p.year), m: Number(p.month), d: Number(p.day), h: Number(p.hour), min: Number(p.minute), wd: WEEKDAY[p.weekday] };
+}
+
 export function arDateTime(input) {
-  const d = new Date(input);
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  return `${arShortDate(d)} · ${hh}:${mm}`;
+  const z = zoneParts(input);
+  if (!z) return '—';
+  return `${z.d} ${months()[z.m - 1]} · ${arClock(`${String(z.h).padStart(2, '0')}:${String(z.min).padStart(2, '0')}`)}`;
 }
 
 export function daysAgo(n) {
@@ -95,7 +114,9 @@ export function arWeekday(iso) {
 
 // 18:00 -> "6 م" / "6 PM"
 export function arClock(time) {
-  const [h, mm] = String(time).split(':').map(Number);
+  const raw = String(time);
+  const src = raw.includes('T') ? raw.slice(11, 16) : raw;
+  const [h, mm] = src.split(':').map(Number);
   const suffix = h < 12 ? (isEn() ? 'AM' : 'ص') : (isEn() ? 'PM' : 'م');
   const hour = h % 12 === 0 ? 12 : h % 12;
   return mm === 0 ? `${hour} ${suffix}` : `${hour}:${String(mm).padStart(2, '0')} ${suffix}`;

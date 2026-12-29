@@ -392,7 +392,10 @@ export function createContract(d) {
 }
 
 export function deleteContract(id) {
-  run('DELETE FROM invoices WHERE contract_id = ?', id);
+  const contract = one('SELECT * FROM contracts WHERE id = ?', id);
+  if (!contract) return { error: 'العقد غير موجود' };
+  const invoices = one('SELECT count(*) AS n FROM invoices WHERE contract_id = ?', id).n;
+  if (invoices) return { error: `العقد عليه ${invoices} فاتورة، أرشفه بدل حذفه` };
   run('DELETE FROM contracts WHERE id = ?', id);
   return { ok: true };
 }

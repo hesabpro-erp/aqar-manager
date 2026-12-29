@@ -98,7 +98,7 @@ export function seed() {
   const featured = [
     { title: 'شقة 140م في المعادي', kind: 'شقة', purpose: 'إيجار', area: 140, rooms: 3, baths: 2, city: 'القاهرة', district: 'المعادي', rent: 12000, price: 0, views: 486 },
     { title: 'فيلا 300م في الشيخ زايد', kind: 'فيلا', purpose: 'بيع', area: 300, rooms: 5, baths: 4, city: 'الجيزة', district: 'الشيخ زايد', rent: 0, price: 6500000, views: 402 },
-    { title: 'محل تجاري على المحور', kind: 'محل تجاري', purpose: 'إيجار', area: 65, rooms: 1, baths: 1, city: 'القاهرة', district: 'مدينة نصر', rent: 25000, price: 0, views: 355 },
+    { title: 'محل تجاري بمدينة نصر', kind: 'محل تجاري', purpose: 'إيجار', area: 65, rooms: 1, baths: 1, city: 'القاهرة', district: 'مدينة نصر', rent: 25000, price: 0, views: 355 },
     { title: 'دوبلكس 220م في التجمع', kind: 'دوبلكس', purpose: 'بيع', area: 220, rooms: 4, baths: 3, city: 'القاهرة', district: 'التجمع الخامس', rent: 0, price: 3200000, views: 318 },
   ];
 
